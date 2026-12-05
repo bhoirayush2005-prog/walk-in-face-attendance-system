@@ -743,4 +743,98 @@
         text-align: center;
         padding: 40px 24px;
       }
+      .ok-big .c {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--okb);
+        color: var(--ok);
+        display: grid;
+        place-items: center;
+        margin: 0 auto 16px;
+      }
+      .ok-big .c svg {
+        width: 36px;
+        height: 36px;
+      }
+      .tool {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .tool .inp {
+        flex: 1;
+        min-width: 200px;
+      }
+      .who {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .who small {
+        display: block;
+        color: var(--mu);
+        font-size: 12px;
+      }
+      .lw {
+        display: grid;
+        grid-template-columns: 1.8fr 1fr;
+        gap: 24px;
+      }
+      .lc {
+        padding: 12px 24px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .lc + .lc {
+        border-top: 1px solid var(--soft);
+      }
+      .lc small {
+        display: block;
+        color: var(--mu);
+        font-size: 12px;
+      }
+      .match {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 244px;
+        height: 284px;
+        border: 2px solid #22c55e;
+        border-radius: 12px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .match span {
+        background: #22c55e;
+        color: #fff;
+        border-radius: 16px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: -14px;
+        white-space: nowrap;
+      }
+      /* Student portal */
+      .stop {
+        height: 80px;
+        background: var(--card);
+        border-bottom: 1px solid var(--bd);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 max(24px, calc((100vw - 1280px) / 2));
+        font-weight: 600;
+      }
+      .stop .logo {
+        font-size: 23px;
+        gap: 12px;
+      }
+      .stop .mark {
+        width: 40px;
+        height: 40px;
+      }
       
