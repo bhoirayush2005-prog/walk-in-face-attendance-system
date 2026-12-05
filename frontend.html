@@ -111,4 +111,125 @@
         gap: 8px;
         text-decoration: none;
       }
+      .btn.p {
+        background: var(--pr);
+        border-color: var(--pr);
+        color: #fff;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn.full {
+        width: 100%;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      }
+      label {
+        display: block;
+        font-weight: 500;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .inp {
+        width: 100%;
+        height: 48px;
+        padding: 0 14px;
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+        background: var(--card);
+        color: var(--tx);
+        font:
+          14px Inter,
+          sans-serif;
+      }
+      .inp:focus {
+        outline: 2px solid var(--pr);
+        outline-offset: -1px;
+      }
+      .fld {
+        margin-bottom: 20px;
+      }
+      .pill {
+        display: inline-block;
+        padding: 4px 14px;
+        border-radius: 14px;
+        font-size: 12px;
+        font-weight: 500;
+        background: var(--okb);
+        color: var(--ok);
+      }
+      .pill.late {
+        background: var(--ltb);
+        color: var(--lt);
+      }
+      .pill.off {
+        background: var(--erb);
+        color: var(--er);
+      }
+      a {
+        color: var(--pr);
+        text-decoration: none;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      /* Authentication */
+      .auth {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 100vh;
+      }
+      .brand {
+        background: linear-gradient(90deg, #1e293b, #0f172a);
+        color: #fff;
+        padding: 64px 72px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 28px;
+        font-weight: 700;
+      }
+      .mark {
+        background: var(--pr);
+        border-radius: 12px;
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+      }
+      .eyebrow {
+        color: #93c5fd;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        margin-top: 40px;
+      }
+      .brand h2 {
+        font-size: 38px;
+        line-height: 1.4;
+      }
+      .demo {
+        width: 384px;
+        max-width: 100%;
+        height: 272px;
+        margin: 16px auto;
+        border-radius: 24px;
+        background: #15243b;
+        position: relative;
+        overflow: hidden;
+        background-image:
+          linear-gradient(#20314c55 1px, transparent 1px),
+          linear-gradient(90deg, #20314c55 1px, transparent 1px);
+        background-size: 32px 32px;
+      }
       
