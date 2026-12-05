@@ -661,4 +661,86 @@
         align-items: center;
         z-index: 2;
       }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #22c55e;
+      }
+      .cam p {
+        position: absolute;
+        bottom: 12px;
+        z-index: 2;
+      }
+      .samples {
+        padding: 25px;
+      }
+      .samples h3 {
+        display: flex;
+        justify-content: space-between;
+        font-size: 18px;
+      }
+      .bar {
+        height: 6px;
+        background: var(--soft);
+        border-radius: 3px;
+        margin: 16px 0;
+      }
+      .bar div {
+        height: 100%;
+        background: var(--pr);
+        border-radius: 3px;
+        transition: width 0.3s;
+      }
+      .thumbs {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .thumbs div {
+        width: 72px;
+        height: 84px;
+        border-radius: 8px;
+        background: var(--soft);
+        display: grid;
+        place-items: center;
+        color: var(--mu);
+        overflow: hidden;
+        position: relative;
+      }
+      .thumbs div.ok {
+        background: linear-gradient(135deg, #475569, #1e293b);
+        color: #4ade80;
+      }
+      .thumbs img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .poses {
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+        margin-bottom: 16px;
+      }
+      .poses span {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--mu);
+      }
+      .poses .d {
+        color: var(--ok);
+      }
+      .tip {
+        background: var(--soft);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 12px;
+        color: var(--mu);
+      }
+      .ok-big {
+        text-align: center;
+        padding: 40px 24px;
+      }
       
