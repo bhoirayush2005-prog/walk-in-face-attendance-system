@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>FaceTrack · Walk-In Face Attendance</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      /* Theme and base styles */
+      :root {
+        --bg: #f8fafc;
+        --card: #fff;
+        --bd: #e2e8f0;
+        --tx: #1e293b;
+        --mu: #64748b;
+        --pr: #3b82f6;
+        --nav: #0f172a;
+        --navsel: #1e3a5f;
+        --soft: #f1f5f9;
+        --ok: #15803d;
+        --okb: #f0fdf4;
+        --lt: #c2410c;
+        --ltb: #fff7ed;
+        --er: #b91c1c;
+        --erb: #fef2f2;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0b1220;
+          --card: #111a2e;
+          --bd: #25324a;
+          --tx: #e2e8f0;
+          --mu: #94a3b8;
+          --soft: #1a2539;
+          --okb: #12301f;
+          --ltb: #33200f;
+          --erb: #3a1518;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1220;
+        --card: #111a2e;
+        --bd: #25324a;
+        --tx: #e2e8f0;
+        --mu: #94a3b8;
+        --soft: #1a2539;
+        --okb: #12301f;
+        --ltb: #33200f;
+        --erb: #3a1518;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        font:
+          14px/1.45 Inter,
+          system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--tx);
+        min-height: 100vh;
+      }
+      svg.i {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      h1 {
+        font-size: 28px;
+        font-weight: 700;
+      }
+      p.sub {
+        color: var(--mu);
+        font-size: 13px;
+      }
+      .btn {
+        height: 48px;
+        padding: 0 20px;
+        border-radius: 8px;
+        border: 1px solid var(--bd);
+        background: var(--card);
+        color: var(--tx);
+        font:
+          600 14px Inter,
+          sans-serif;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-decoration: none;
+      }
+      
