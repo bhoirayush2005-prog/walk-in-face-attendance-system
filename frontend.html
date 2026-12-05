@@ -232,4 +232,114 @@
           linear-gradient(90deg, #20314c55 1px, transparent 1px);
         background-size: 32px 32px;
       }
+      .demo .h {
+        position: absolute;
+        left: 148px;
+        top: 46px;
+        width: 88px;
+        height: 112px;
+        border-radius: 50%;
+        background: #2b3c58;
+      }
+      .demo .s {
+        position: absolute;
+        left: 96px;
+        top: 170px;
+        width: 192px;
+        height: 132px;
+        border-radius: 50%;
+        background: #2b3c58;
+      }
+      .demo .f {
+        position: absolute;
+        left: 76px;
+        top: 24px;
+        width: 232px;
+        height: 200px;
+        border: 2px solid var(--pr);
+        border-radius: 12px;
+        clip-path: polygon(
+          0 0,
+          25% 0,
+          25% 4px,
+          75% 4px,
+          75% 0,
+          100% 0,
+          100% 100%,
+          75% 100%,
+          75% calc(100% - 4px),
+          25% calc(100% - 4px),
+          25% 100%,
+          0 100%
+        );
+      }
+      .demo .l {
+        position: absolute;
+        left: 104px;
+        top: 228px;
+        background: #1e3a52;
+        color: #bbf7d0;
+        border-radius: 14px;
+        padding: 4px 14px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .feat {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        color: #e2e8f0;
+        font-weight: 500;
+      }
+      .feat span {
+        background: #1e304c;
+        border-radius: 10px;
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        color: #93c5fd;
+      }
+      .foot {
+        margin-top: auto;
+        color: #94a3b8;
+        font-size: 12px;
+      }
+      .side {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 32px;
+      }
+      .acard {
+        width: 560px;
+        max-width: 100%;
+        padding: 40px 48px;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        background: var(--soft);
+        padding: 4px;
+        border-radius: 8px;
+        margin-bottom: 32px;
+      }
+      .tabs button {
+        flex: 1;
+        height: 40px;
+        border: 0;
+        border-radius: 6px;
+        background: none;
+        color: var(--mu);
+        font: 600 14px Inter;
+        cursor: pointer;
+      }
+      .tabs button.on {
+        background: var(--card);
+        color: var(--tx);
+      }
+      .acard h1 {
+        font-size: 30px;
+      }
       
