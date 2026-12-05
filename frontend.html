@@ -342,4 +342,94 @@
       .acard h1 {
         font-size: 30px;
       }
+      .alert {
+        display: flex;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 8px;
+        margin: 20px 0 0;
+        font-size: 13px;
+      }
+      .alert.er {
+        background: var(--erb);
+        color: var(--er);
+      }
+      .alert.ok {
+        background: var(--okb);
+        color: var(--ok);
+      }
+      .opts {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+        margin: -4px 0 28px;
+      }
+      .opts label {
+        margin: 0;
+        display: flex;
+        gap: 10px;
+        font-weight: 400;
+      }
+      .pw {
+        position: relative;
+      }
+      .pw button {
+        position: absolute;
+        right: 12px;
+        top: 12px;
+        background: none;
+        border: 0;
+        color: var(--mu);
+        cursor: pointer;
+      }
+      /* Admin shell */
+      .shell {
+        display: grid;
+        grid-template-columns: 256px 1fr;
+        min-height: 100vh;
+      }
+      .sb {
+        background: var(--nav);
+        color: #cbd5e1;
+        padding: 32px 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+      }
+      .sb .logo {
+        font-size: 23px;
+        color: #fff;
+        gap: 12px;
+      }
+      .sb .mark {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+      }
+      .cap {
+        font-size: 10px;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: -16px;
+      }
+      .nav {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .nav a {
+        height: 48px;
+        padding-left: 14px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #cbd5e1;
+        font-weight: 500;
+        font-size: 13px;
+      }
       
