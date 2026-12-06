@@ -837,4 +837,576 @@
         width: 40px;
         height: 40px;
       }
-      
+      .page {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 40px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .cal {
+        padding: 25px;
+      }
+      .cg {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 8px;
+        text-align: center;
+      }
+      .cg .dn {
+        color: var(--mu);
+        font-size: 12px;
+      }
+      .cg div.d {
+        height: 52px;
+        border-radius: 8px;
+        font-size: 13px;
+        padding-top: 8px;
+        position: relative;
+      }
+      .cg .d:not(.x) {
+        background: var(--bg);
+      }
+      .cg i {
+        position: absolute;
+        bottom: 9px;
+        left: calc(50% - 3px);
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      .pr {
+        background: #22c55e;
+      }
+      .lt {
+        background: #f97316;
+      }
+      .ab {
+        background: #ef4444;
+      }
+      .lg {
+        display: flex;
+        gap: 24px;
+        margin-top: 20px;
+        font-size: 12px;
+        color: var(--mu);
+      }
+      .lg span {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .lg i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      .big {
+        font-size: 56px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .sm {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+      }
+      @media (max-width: 900px) {
+        .auth {
+          grid-template-columns: 1fr;
+        }
+        .brand {
+          padding: 32px 24px;
+          gap: 8px;
+        }
+        .brand h2 {
+          font-size: 20px;
+        }
+        .brand .demo,
+        .brand .feat,
+        .brand .foot,
+        .eyebrow {
+          display: none;
+        }
+        .acard {
+          padding: 24px;
+        }
+        .side {
+          margin-top: -32px;
+          padding: 0 16px 24px;
+        }
+        .shell {
+          grid-template-columns: 1fr;
+        }
+        .sb {
+          position: static;
+          height: auto;
+          flex-direction: row;
+          overflow-x: auto;
+          padding: 12px;
+          gap: 8px;
+        }
+        .sb .logo,
+        .cap,
+        .live {
+          display: none;
+        }
+        .nav {
+          flex-direction: row;
+        }
+        .nav a {
+          height: 40px;
+          padding: 0 14px;
+          white-space: nowrap;
+        }
+        .main {
+          padding: 16px;
+        }
+        .stats,
+        .grid2,
+        .lw {
+          grid-template-columns: 1fr 1fr;
+        }
+        .grid2,
+        .lw {
+          grid-template-columns: 1fr;
+        }
+        .top {
+          padding: 0 16px;
+        }
+        .top small {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      // Icon and icon data
+      const P = {
+        scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="11" r="3"/><path d="M7 17c1-2 2.5-3 5-3s4 1 5 3"/>',
+        grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        users:
+          '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.5-4.600-4-5.500"/>',
+        chart: '<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',
+        shield:
+          '<path d="M12 3l8 3v6c0 4.500-3.300 8-8 9-4.700-1-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
+        logout: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
+        check: '<path d="M5 12.500l4.500 4.500L19 7"/>',
+        x: '<path d="M6 6l12 12M18 6L6 18"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        camera:
+          '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+        eye: '<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+      };
+      const ic = (n) => `<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
+      const S = [
+        ["Ayush Bhoir", "MCA001", "09:02 AM", "present"],
+        ["Viraj Deshpande", "MCA002", "09:04 AM", "present"],
+        ["Ananya Kulkarni", "MCA003", "09:06 AM", "present"],
+        ["Rohan Patil", "MCA004", "09:17 AM", "late"],
+        ["Sneha Joshi", "MCA005", "09:08 AM", "present"],
+      ];
+      const em = (n) =>
+        n
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, ".")
+          .replace(/[^a-z0-9.]/g, "") + "@imcc.edu.in";
+      const pill = (s) =>
+        `<span class="pill ${s == "late" ? "late" : ""}">${s == "late" ? "Late" : "Present"}</span>`;
+      const POSES = [
+        "Look straight",
+        "Slight left",
+        "Slight right",
+        "Slight up",
+        "Slight down",
+      ];
+      let st = {
+        role: "student",
+        mode: "signin",
+        step: 1,
+        samples: [],
+        data: {
+          name: "Ayush Bhoir",
+          roll: "MCA001",
+          email: "ayush.bhoir@imcc.edu.in",
+          div: "MCA-A",
+        },
+        stream: null,
+        timer: null,
+      };
+      const $ = (s) => document.querySelector(s),
+        app = $("#app");
+
+      // Camera lifecycle
+      function stopCam() {
+        if (st.stream) {
+          st.stream.getTracks().forEach((t) => t.stop());
+          st.stream = null;
+        }
+        clearInterval(st.timer);
+      }
+      async function startCam(box) {
+        try {
+          st.stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 640, height: 360 },
+          });
+          const v = document.createElement("video");
+          v.autoplay = v.muted = v.playsInline = true;
+          v.srcObject = st.stream;
+          box.prepend(v);
+          return v;
+        } catch (e) {
+          const m = box.querySelector(".nocam");
+          if (m)
+            m.textContent =
+              "Camera unavailable — demo mode (captures are simulated)";
+          return null;
+        }
+      }
+
+      const brand = `<div class="brand"><div class="logo"><div class="mark">${ic("scan")}</div>FaceTrack</div><div class="eyebrow">WALK-IN FACE ATTENDANCE SYSTEM</div><h2>Walk in. Get recognised.<br>Attendance marked.</h2><div class="demo"><i class="h"></i><i class="s"></i><i class="f"></i><span class="l">✓ Liveness verified</span></div>
+<div class="feat"><span>${ic("scan")}</span>Live face recognition</div><div class="feat"><span>${ic("shield")}</span>Anti-proxy blink detection</div><div class="feat"><span>${ic("chart")}</span>Instant reports (Excel/PDF)</div><div class="foot">WebX Group 22 · MES IMCC · MCA Sem 1</div></div>`;
+
+      function login() {
+        const a = st.role == "admin",
+          m = st.mode;
+        let body;
+        if (m == "forgot" || m == "sent") {
+          body = `<div class="mark" style="width:48px;height:48px;margin-bottom:24px">${ic(m == "sent" ? "check" : "shield")}</div><h1>${m == "sent" ? "Check your inbox" : "Forgot password?"}</h1><p class="sub" style="margin:8px 0 24px">${m == "sent" ? "A reset link is on its way to your email." : "No worries. We’ll help you get back in."}</p>
+ ${m == "sent" ? `<div class="alert ok">Reset instructions sent to ${st.data.email}</div><br><button class="btn full" data-go="login">Back to login</button>` : `<div class="fld"><label>Email</label><input class="inp" id="fe" value="${st.data.email}"></div><button class="btn p full" id="send">Send Reset Link</button><p style="text-align:center;margin-top:24px"><a data-go="login">← Back to login</a></p>`}`;
+        } else
+          body = `<div class="tabs"><button class="${a ? "" : "on"}" data-role="student">Student</button><button class="${a ? "on" : ""}" data-role="admin">Admin</button></div><h1>Welcome back</h1><p class="sub" style="font-size:15px;margin:4px 0 0">Sign in to continue</p>
+ ${m == "error" ? `<div class="alert er">${ic("x")}<div><b>Invalid credentials</b><br>The ${a ? "username" : "email"} or password you entered is incorrect.</div></div>` : ""}
+ <form id="lf" style="margin-top:28px"><div class="fld"><label>${a ? "Username" : "Email"}</label><input class="inp" name="u" placeholder="${a ? "admin" : "you@imcc.edu.in"}" value="${a ? "admin" : st.data.email}"></div>
+ <div class="fld"><label>Password</label><div class="pw"><input class="inp" name="p" type="password" placeholder="••••••••" value="demo1234"><button type="button" id="eye" aria-label="Show password">${ic("eye")}</button></div></div>
+ <div class="opts"><label><input type="checkbox"> Remember me</label><a data-go="forgot">Forgot password?</a></div><button class="btn p full">Sign In</button></form>
+ <p class="sub" style="margin-top:24px;font-size:12px">${a ? "Demo: any password signs in; type “wrong” to see the error state." : "New student? Ask your administrator to register your face."}</p>`;
+        return `<div class="auth">${brand}<div class="side"><div class="card acard">${body}</div><p class="sub" style="margin-top:32px;font-size:12px">Secure access. Real presence.</p></div></div>`;
+      }
+
+      function shell(on, html) {
+        const n = [
+          ["dashboard", "grid", "Dashboard"],
+          ["register", "plus", "Register New Person"],
+          ["users", "users", "Users"],
+          ["reports", "chart", "Reports"],
+          ["live", "scan", "Live Attendance"],
+        ];
+        return `<div class="shell"><aside class="sb"><div class="logo"><div class="mark">${ic("scan")}</div>FaceTrack</div><div class="cap">ADMIN WORKSPACE</div><nav class="nav">${n.map((x) => `<a href="#${x[0]}" class="${x[0] == on ? "on" : ""}">${ic(x[1])}${x[2]}</a>`).join("")}</nav>
+ <div class="live">${ic("shield")}<div><b>Liveness enabled</b><small>Blink. Verify. Mark.</small></div></div><nav class="nav"><a href="#login">${ic("logout")}Logout</a></nav></aside>
+ <div><div class="top">MES IMCC<span class="sp"></span><small>Academic year 2026–27</small><div class="av"></div><div>Administrator<br><small>Admin</small></div></div><main class="main">${html}</main></div></div>`;
+      }
+
+      const head = (t, s) => `<div><h1>${t}</h1><p class="sub">${s}</p></div>`;
+      const table = (h, r) =>
+        `<div class="tw"><table><thead><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${r}</tbody></table></div>`;
+
+      function dashboard() {
+        return shell(
+          "dashboard",
+          `${head("Dashboard", "A clear view of who’s here. Every day.")}
+<div class="stats">${[
+            ["Total Students", 120, "Registered in MCA-A", "users"],
+            ["Present Today", 98, "81.7% of students", "check"],
+            ["Absent Today", 22, "Not checked in yet", "x"],
+            ["Late Today", 6, "Included in present", "clock"],
+          ]
+            .map(
+              (s) =>
+                `<div class="card stat">${s[0]}<br><b>${s[1]}</b><small>${s[2]}</small>${ic(s[3])}</div>`,
+            )
+            .join("")}</div>
+<div class="card row"><div><h3>Ready for today’s class?</h3><p class="sub">Start a secure, blink-verified attendance session.</p></div><a class="btn" href="#register">Register New Person</a><a class="btn p" href="#live">Start Live Attendance</a></div>
+<div class="card"><div class="th"><h3>Recent Attendance</h3><span>Today, 27 Nov 2026</span></div>${table(["Name", "Roll No", "Time In", "Status"], S.map((s) => `<tr><td><b style="font-weight:500">${s[0]}</b></td><td>${s[1]}</td><td style="color:var(--mu)">${s[2]}</td><td>${pill(s[3])}</td></tr>`).join(""))}<div class="note">Showing 5 of 98 check-ins · Late arrivals count toward present attendance</div></div>`,
+        );
+      }
+
+      function register() {
+        const d = st.data,
+          s = st.step,
+          n = st.samples.length;
+        const prog = `<div class="card steps"><div class="${s == 1 ? "on" : ""}"><i>1</i>Personal details</div><div class="${s == 2 ? "on" : ""}"><i>2</i>Face capture</div><div class="${s == 3 ? "on" : ""}"><i>3</i>Done</div></div>`;
+        let b;
+        if (s == 1)
+          b = `<div class="card form"><h3 style="font-size:22px">Personal details</h3><p class="sub" style="margin-bottom:24px">Add the student’s information before capturing their face.</p><form id="rf"><div class="grid2">
+ <div class="fld"><label>Full Name</label><input class="inp" name="name" required value="${d.name}"></div><div class="fld"><label>Roll No.</label><input class="inp" name="roll" required value="${d.roll}"></div>
+ <div class="fld"><label>Email</label><input class="inp" name="email" type="email" required value="${d.email}"></div><div class="fld"><label>Division/Department</label><select class="inp" name="div"><option>MCA-A</option><option>MCA-B</option></select></div>
+ <div class="fld"><label>Temporary Password</label><input class="inp" name="pw" type="password" required minlength="6" value="temp1234"></div><div class="fld"><label>Confirm Password</label><input class="inp" name="pw2" type="password" required value="temp1234"></div></div>
+ <div class="acts"><a class="btn" href="#dashboard">Cancel</a><button class="btn p">Next: Start Face Capture</button></div></form></div>`;
+        else if (s == 2)
+          b = `<div class="grid2" style="grid-template-columns:1.4fr 1fr"><div><div class="cam" id="cam"><div class="badge"><span class="dot"></span>Camera active</div><div class="ov"></div><span class="nocam"></span><p>${n < 5 ? "Keep your face inside the guide" : "All samples captured"}</p></div>
+ <button class="btn p full" id="cap" style="margin-top:16px" ${n >= 5 ? "disabled" : ""}>${ic("camera")}${n >= 5 ? "All samples captured" : "Capture " + POSES[n]}</button></div>
+ <div class="card samples"><h3>Face Samples (${n}/5)<span class="sub">${n * 20}%</span></h3><div class="bar"><div style="width:${n * 20}%"></div></div><div class="thumbs">${[0, 1, 2, 3, 4].map((i) => (st.samples[i] ? `<div class="ok">${st.samples[i] === 1 ? ic("check") : `<img src="${st.samples[i]}" alt="Sample ${i + 1}">`}</div>` : `<div>${ic("camera")}</div>`)).join("")}</div>
+ <div class="poses">${POSES.map((p, i) => `<span class="${i < n ? "d" : ""}">${ic(i < n ? "check" : "clock")}${p}</span>`).join("")}</div><div class="tip">Ask the student to remove glasses/mask and ensure good lighting.</div></div></div>
+ <div style="display:flex;gap:12px;align-items:center"><button class="btn" id="retake" ${n ? "" : "disabled"}>Retake</button><span class="sub" style="flex:1">${n < 5 ? "Capture all 5 poses to enable registration." : "5 of 5 samples ready. You can now register."}</span><button class="btn" id="back">Back</button><button class="btn p" id="reg" ${n < 5 ? "disabled" : ""}>Register</button></div>`;
+        else
+          b = `<div class="card ok-big"><div class="c">${ic("check")}</div><h1 style="font-size:24px">${d.name} registered successfully!</h1><p class="sub" style="margin:8px 0 24px">Face profile saved. The student can now use walk-in attendance.</p>
+ <div class="card who" style="max-width:640px;margin:0 auto 24px;padding:25px;text-align:left"><div class="av" style="width:96px;height:112px;border-radius:12px"></div><div><h3 style="font-size:20px">${d.name}</h3><p class="sub">Roll No. ${d.roll} • Division ${d.div || "MCA-A"}</p><p class="sub">${d.email}</p><p style="color:var(--ok);font-size:12px;margin-top:8px">${ic("shield").replace('class="i"', 'class="i" style="width:16px;height:16px;vertical-align:-3px"')} 5 face samples verified · Account active</p></div></div>
+ <div style="display:flex;gap:12px;justify-content:center"><button class="btn" id="again">Register Another</button><a class="btn p" href="#users">Go to Users List</a></div><p class="sub" style="margin-top:16px;font-size:12px">A temporary password has been assigned to this student.</p></div>`;
+        return shell(
+          "register",
+          head("Register New Person", "Dashboard / Register") + prog + b,
+        );
+      }
+
+      function users() {
+        const q = (st.q || "").toLowerCase();
+        const r = S.filter((s) =>
+          (s[0] + s[1] + em(s[0])).toLowerCase().includes(q),
+        );
+        return shell(
+          "users",
+          `${head("Users", "Manage registered students and their face profiles.")}<div class="tool"><input class="inp" id="q" placeholder="Search by name, roll no. or email" value="${st.q || ""}"><select class="inp" style="width:208px"><option>MCA-A</option><option>MCA-B</option></select><a class="btn p" href="#register">Register New Person</a></div>
+ <div class="card"><div class="th"><h3>All students <span style="margin-left:8px">120 registered</span></h3></div>${table(["Student", "Roll No.", "Division", "Face Samples", "Status", ""], r.map((s, i) => `<tr><td><div class="who"><div class="av"></div><div><b style="font-weight:500">${s[0]}</b><small>${em(s[0])}</small></div></div></td><td>${s[1]}</td><td>MCA-A</td><td>5 / 5 verified</td><td>${i == 3 && st.off ? '<span class="pill off">● Inactive</span>' : '<span class="pill">● Active</span>'}</td><td><a data-view="${s[0]}">View</a></td></tr>`).join("") || '<tr><td colspan="6" class="sub">No students match your search.</td></tr>')}<div class="note">Showing ${r.length} of 120 students · 1 2 3 … 24 →</div></div>`,
+        );
+      }
+
+      function liveV() {
+        return shell(
+          "live",
+          `${head("Live Attendance", "Walk in. Blink to verify. Attendance marked.")}
+<div class="card row" style="padding:12px 24px">${ic("shield")}<div><b style="font-size:16px">Session active · MCA-A</b><p class="sub" style="font-size:12px">27 Nov 2026 • Started 09:00 AM • Blink verification required</p></div><a class="btn" href="#dashboard" style="border-color:#fca5a5;color:var(--er)">End session</a></div>
+<div class="lw"><div class="card" style="overflow:hidden"><div class="cam" id="cam" style="border-radius:0"><div class="badge"><span class="dot"></span>Camera active</div><div class="match" id="mt"><span id="ml">Scanning…</span></div><span class="nocam"></span></div><div class="row" style="gap:16px;padding:20px 24px">${ic("shield")}<div><b id="vs" style="font-size:17px">Waiting for a face…</b><p class="sub" id="vd">Look at the camera and blink once.</p></div></div></div>
+<div class="card"><div class="th"><h3>Latest check-ins</h3></div><p class="sub" style="padding:0 24px 8px" id="cnt">98 present today · 6 late arrivals</p><div id="chk">${S.slice(
+            0,
+            4,
+          )
+            .map((c) => chk(c))
+            .join("")}</div></div></div>`,
+        );
+      }
+      const chk = (c) =>
+        `<div class="lc"><div class="av" style="width:40px;height:40px"></div><div><b style="font-weight:500">${c[0]}</b><small>${c[2]} · ${c[3] == "late" ? "Late" : "Present"}</small></div></div>`;
+
+      function attendance() {
+        const L = { 5: "ab", 12: "lt", 18: "ab", 24: "lt" };
+        let cells = "";
+        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach(
+          (d) => (cells += `<div class="dn">${d}</div>`),
+        );
+        cells += '<div class="x"></div>'.repeat(6) + '<div class="d">1</div>';
+        for (let d = 2; d <= 30; d++) {
+          const wd = (d - 2) % 7 < 5;
+          const dot = wd && d <= 27 ? `<i class="${L[d] || "pr"}"></i>` : "";
+          cells += `<div class="d">${d}${dot}</div>`;
+        }
+        return `<div class="stop"><div class="mark">${ic("scan")}</div>FaceTrack<span style="flex:1"></span><div class="av"></div><div>Ayush Bhoir<br><small class="sub">MCA001 · MCA-A</small></div><a href="#login" aria-label="Logout">${ic("logout")}</a></div>
+<div class="page"><div class="th" style="padding:0">${head("My Attendance", "Your attendance, all in one place. Keep showing up.")}<select class="inp" style="width:200px"><option>November 2026</option><option>October 2026</option></select></div>
+<div class="grid2" style="grid-template-columns:2fr 1fr;align-items:start"><div class="card cal"><h3 style="font-size:20px;margin-bottom:16px">November 2026</h3><div class="cg">${cells}</div><div class="lg"><span><i class="pr"></i>Present</span><span><i class="lt"></i>Late</span><span><i class="ab"></i>Absent</span></div></div>
+<div style="display:grid;gap:24px"><div class="card" style="padding:25px"><h3 style="font-size:18px;margin-bottom:16px">This month at a glance</h3><div class="big">90%</div><div class="bar"><div style="width:90%"></div></div><p class="sub" style="margin-bottom:12px">18 of 20 class days attended</p><div class="sm"><span>Days Present</span><b>18</b></div><div class="sm"><span>Days Absent</span><b>2</b></div><div class="sm"><span>Late Arrivals</span><b>2</b></div></div>
+<div class="card" style="padding:20px;display:flex;gap:12px;color:var(--ok)">${ic("shield")}<div><b style="color:var(--tx)">You’re on track!</b><p class="sub">You’re above the 75% attendance requirement. Late arrivals count as present.</p></div></div></div></div>
+<p class="sub" style="text-align:center">Attendance is marked automatically after face and blink verification.</p></div>`;
+      }
+
+      function reports() {
+        return shell(
+          "reports",
+          `${head("Reports", "Filter by date range and download Excel or PDF.")}<div class="card row"><div><label>From</label><input class="inp" type="date" value="2026-11-01"></div><div><label>To</label><input class="inp" type="date" value="2026-11-27"></div><button class="btn p" data-dl="Excel">Download Excel</button><button class="btn" data-dl="PDF">Download PDF</button></div><div class="card">${table(["Name", "Date", "Time In", "Status"], S.map((s) => `<tr><td>${s[0]}</td><td>27 Nov 2026</td><td>${s[2]}</td><td>${pill(s[3])}</td></tr>`).join(""))}</div>`,
+        );
+      }
+
+      const V = {
+        login,
+        dashboard,
+        register,
+        users,
+        live: liveV,
+        attendance,
+        reports,
+      };
+      function route() {
+        stopCam();
+        let h = (location.hash || "#login").slice(1);
+        if (!V[h]) h = "login";
+        if (h == "login") {
+          st.mode = st.mode == "error" ? "error" : "signin";
+        }
+        app.innerHTML = V[h]();
+        wire(h);
+      }
+      function go(h) {
+        if (location.hash == "#" + h) route();
+        else location.hash = h;
+      }
+
+      function wire(h) {
+        app.querySelectorAll("[data-go]").forEach(
+          (e) =>
+            (e.onclick = () => {
+              st.mode = e.dataset.go == "forgot" ? "forgot" : "signin";
+              route();
+            }),
+        );
+        app.querySelectorAll("[data-role]").forEach(
+          (e) =>
+            (e.onclick = () => {
+              st.role = e.dataset.role;
+              st.mode = "signin";
+              route();
+            }),
+        );
+        const lf = $("#lf");
+        if (lf) {
+          $("#eye").onclick = () => {
+            const p = lf.p;
+            p.type = p.type == "password" ? "text" : "password";
+          };
+          lf.onsubmit = (e) => {
+            e.preventDefault();
+            if (!lf.u.value || !lf.p.value || lf.p.value == "wrong") {
+              st.mode = "error";
+              route();
+              return;
+            }
+            st.mode = "signin";
+            go(st.role == "admin" ? "dashboard" : "attendance");
+          };
+        }
+        const sn = $("#send");
+        if (sn)
+          sn.onclick = () => {
+            st.data.email = $("#fe").value || st.data.email;
+            st.mode = "sent";
+            route();
+          };
+        const rf = $("#rf");
+        if (rf)
+          rf.onsubmit = (e) => {
+            e.preventDefault();
+            if (rf.pw.value != rf.pw2.value) {
+              alert("Passwords do not match.");
+              return;
+            }
+            Object.assign(st.data, {
+              name: rf.name.value,
+              roll: rf.roll.value,
+              email: rf.email.value,
+              div: rf.div.value,
+            });
+            st.step = 2;
+            st.samples = [];
+            route();
+          };
+        if (h == "register" && st.step == 2) {
+          startCam($("#cam")).then((v) => {
+            const c = $("#cap");
+            if (!c) return;
+            c.onclick = () => {
+              let img = 1;
+              if (v && v.videoWidth) {
+                const cv = document.createElement("canvas");
+                cv.width = 72 * 2;
+                cv.height = 84 * 2;
+                cv.getContext("2d").drawImage(
+                  v,
+                  (v.videoWidth - (v.videoHeight * 72) / 84) / 2,
+                  0,
+                  (v.videoHeight * 72) / 84,
+                  v.videoHeight,
+                  0,
+                  0,
+                  cv.width,
+                  cv.height,
+                );
+                img = cv.toDataURL("image/jpeg", 0.7);
+              }
+              st.samples.push(img);
+              stopCam();
+              route();
+            };
+          });
+          $("#retake").onclick = () => {
+            st.samples.pop();
+            route();
+          };
+          $("#back").onclick = () => {
+            st.step = 1;
+            route();
+          };
+          $("#reg").onclick = () => {
+            st.step = 3;
+            route();
+          };
+        }
+        const ag = $("#again");
+        if (ag)
+          ag.onclick = () => {
+            st.step = 1;
+            st.samples = [];
+            st.data = { name: "", roll: "", email: "", div: "MCA-A" };
+            route();
+          };
+        const q = $("#q");
+        if (q)
+          q.oninput = (e) => {
+            st.q = e.target.value;
+            const p = e.target.selectionStart;
+            route();
+            const n = $("#q");
+            n.focus();
+            n.setSelectionRange(p, p);
+          };
+        app
+          .querySelectorAll("[data-view]")
+          .forEach(
+            (e) =>
+              (e.onclick = () =>
+                alert(
+                  e.dataset.view +
+                    "\nEdit details · Deactivate · Re-capture face\n(wire to /admin/users/<id>)",
+                )),
+          );
+        app
+          .querySelectorAll("[data-dl]")
+          .forEach(
+            (e) =>
+              (e.onclick = () =>
+                alert(e.dataset.dl + " download → /admin/reports/download")),
+          );
+        if (h == "live") {
+          startCam($("#cam"));
+          let i = 0;
+          const demo = ["Ayush Bhoir", "Viraj Deshpande", "Ananya Kulkarni"];
+          st.timer = setInterval(() => {
+            const vs = $("#vs");
+            if (!vs) return;
+            i++;
+            const w = i % 3;
+            if (w == 1) {
+              vs.textContent = "Blink to verify…";
+              $("#vd").textContent = "Face detected · waiting for blink";
+              $("#ml").textContent = "Scanning…";
+            } else if (w == 2) {
+              const n = demo[(i >> 1) % 3];
+              vs.textContent = "Blink verified. Attendance marked.";
+              $("#vd").textContent =
+                n +
+                " · " +
+                new Date().toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                });
+              $("#ml").textContent = n + " · 99.2% match";
+              const t = new Date().toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              $("#chk").insertAdjacentHTML(
+                "afterbegin",
+                chk([n, "", t, "present"]),
+              );
+              $("#chk").lastElementChild?.remove();
+            }
+          }, 2500);
+        }
+      }
+      addEventListener("hashchange", route);
+      route();
+    </script>
+  </body>
+</html>
