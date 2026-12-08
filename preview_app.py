@@ -291,3 +291,242 @@ def admin_user_detail(user_id):
         divisions=DIVISIONS,
     )
 
+
+@app.route('/admin/users/<int:user_id>/edit', methods=['POST'])
+def admin_user_edit(user_id):
+    # Confirm an edit and return to the edited student's detail page.
+    flash('Student details updated.', 'success')
+    return redirect(
+        url_for('admin_user_detail', user_id=user_id)
+    )
+
+
+@app.route('/admin/users/<int:user_id>/toggle', methods=['POST'])
+def admin_user_toggle(user_id):
+    # Confirm a status change and return to the student's detail page.
+    flash('Status changed.', 'success')
+    return redirect(
+        url_for('admin_user_detail', user_id=user_id)
+    )
+
+
+@app.route('/admin/reports')
+def admin_reports():
+    # Display the preview report rows and selected filters.
+    return render_template(
+        'admin/reports.html',
+        rows=LOGS,
+        total=len(LOGS),
+        date_from='2026-11-01',
+        date_to='2026-11-27',
+        division=request.args.get('division'),
+        divisions=DIVISIONS,
+    )
+
+
+@app.route('/admin/reports/download/<format>')
+def admin_reports_download(format):
+    # This preview endpoint indicates that export is implemented by the backend.
+    return 'Backend: return the .xlsx/.pdf file here', 501
+
+
+# ---------------------------------------------------------------------------
+# Live attendance routes
+# ---------------------------------------------------------------------------
+
+@app.route('/admin/live')
+def admin_live():
+    # Include live-session details only when a session is active.
+    s = (
+        dict(
+            division='MCA-A',
+            date='27 Nov 2026',
+            started='09:00 AM',
+        )
+        if LIVE['on']
+        else None
+    )
+
+    return render_template(
+        'admin/live.html',
+        live_session=s,
+        checkins=LOGS[:4],
+        stats=STATS,
+    )
+
+
+@app.route('/admin/live/start', methods=['POST'])
+def admin_live_start():
+    LIVE['on'] = True
+    return redirect(url_for('admin_live'))
+
+
+@app.route('/admin/live/stop', methods=['POST'])
+def admin_live_stop():
+    LIVE['on'] = False
+    flash('Session ended.', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+
+# ---------------------------------------------------------------------------
+# Face-processing preview endpoint
+# ---------------------------------------------------------------------------
+
+_seq = itertools.cycle(
+    [
+        'no_face',
+        'waiting_for_blink',
+        'marked',
+        'no_face',
+        'waiting_for_blink',
+        'unknown',
+        'waiting_for_blink',
+        'already_marked',
+    ]
+)
+_who = itertools.cycle(NAMES)
+
+
+@app.route('/attendance/process-frame', methods=['POST'])
+def process_frame():
+    s = next(_seq)
+
+    # A successful or duplicate match includes the mock attendance details.
+    if s in ('marked', 'already_marked'):
+        n = next(_who) if s == 'marked' else NAMES[0]
+        return jsonify(
+            status=s,
+            name=n,
+            roll_no='MCA001',
+            division='MCA-A',
+            time='09:12 AM',
+            match=99.2,
+            attendance='present',
+            present_count=99,
+            late_count=6,
+        )
+
+    # Intermediate states such as no face or unknown face use only status.
+    return jsonify(status=s)
+
+
+# ---------------------------------------------------------------------------
+# Student attendance route
+# ---------------------------------------------------------------------------
+
+@app.route('/student/attendance')
+def student_attendance():
+    ym = request.args.get('month', '2026-11')
+    y, m = map(int, ym.split('-'))
+
+    # Determine the number of cells needed for the selected month.
+    first, days = calendar.monthrange(y, m)
+    miss, late = {5, 18}, {12, 24}
+    cells = [None] * first
+
+    for d in range(1, days + 1):
+        wd = calendar.weekday(y, m, d) < 5
+        st = (
+            None
+            if not wd
+            or (
+                (y, m) == (2026, 11)
+                and d > 27
+            )
+            or (y, m) > (2026, 11)
+            else (
+                'absent'
+                if d in miss
+                else (
+                    'late'
+                    if d in late
+                    else 'present'
+                )
+            )
+        )
+        cells.append(dict(day=d, status=st))
+
+    # Complete the calendar grid and calculate the preview summary.
+    cells += [None] * (-len(cells) % 7)
+    c = [
+        x['status']
+        for x in cells
+        if x and x['status']
+    ]
+    att = c.count('present') + c.count('late')
+
+    summary = dict(
+        total=len(c),
+        attended=att,
+        present=att,
+        absent=c.count('absent'),
+        late=c.count('late'),
+        pct=(
+            round(att / len(c) * 100)
+            if c
+            else 0
+        ),
+    )
+
+    months = [
+        dict(value=v, label=l)
+        for v, l in [
+            ('2026-11', 'November 2026'),
+            ('2026-10', 'October 2026'),
+            ('2026-09', 'September 2026'),
+        ]
+    ]
+
+    return render_template(
+        'student/attendance.html',
+        user=USERS[0],
+        month=ym,
+        months=months,
+        month_label=calendar.month_name[m] + f' {y}',
+        cells=cells,
+        summary=summary,
+        requirement=75,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Custom HTTP error pages
+# ---------------------------------------------------------------------------
+
+for code, title, msg in [
+    (
+        403,
+        'Access denied',
+        'You don’t have permission to view this page.',
+    ),
+    (
+        404,
+        'Page not found',
+        'The page you’re looking for doesn’t exist or was moved.',
+    ),
+    (
+        500,
+        'Something went wrong',
+        'An unexpected error occurred. Please try again.',
+    ),
+]:
+    app.register_error_handler(
+        code,
+        lambda e, c=code, t=title, m=msg: (
+            render_template(
+                'errors/error.html',
+                code=c,
+                title=t,
+                message=m,
+            ),
+            c,
+        ),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Development server entry point
+# ---------------------------------------------------------------------------
+
+if __name__ == '__main__':
+    app.run(debug=True)
