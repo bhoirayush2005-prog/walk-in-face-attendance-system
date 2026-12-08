@@ -1222,7 +1222,10 @@
       function route() {
         stopCam();
         let h = (location.hash || "#login").slice(1);
-        if (!V[h]) h = "login";
+        if (
+          !["login", "dashboard", "register", "users", "live", "attendance", "reports"].includes(h)
+        )
+          h = "login";
         if (h == "login") {
           st.mode = st.mode == "error" ? "error" : "signin";
         }
