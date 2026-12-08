@@ -100,4 +100,81 @@ document.querySelectorAll('.capture').forEach(root => {
     );
   }
 
-  
+  // Capture the current camera frame and send it to the server.
+  q('[data-cap]').onclick = async () => {
+    if (!cam || busy) return;
+
+    // Capture a full-size image and a smaller preview thumbnail.
+    const img = cam.snap(640, 480);
+    const th = cam.snap(144, 168, .7);
+
+    if (!img) {
+      FT.toast('Camera is still starting. Try again in a second.');
+      return;
+    }
+
+    busy = true;
+    paint();
+
+    try {
+      // Send the image and next pose to the configured capture endpoint.
+      const r = await FT.post(url, {
+        image: img,
+        pose: poses[enc.length],
+      });
+
+      if (r.status === 'ok') {
+        enc.push(r.encoding);
+        thumbs.push(th);
+      } else {
+        FT.toast(MSG[r.status] || MSG.error);
+      }
+    } catch (e) {
+      if (e.message !== 'auth') {
+        FT.toast(
+          'Could not reach the server. Check your connection and retry.'
+        );
+      }
+    }
+
+    busy = false;
+    paint();
+  };
+
+  // Remove the latest captured pose and thumbnail.
+  q('[data-retake]').onclick = () => {
+    enc.pop();
+    thumbs.pop();
+    paint();
+  };
+
+  // Start or reuse the component's camera.
+  root.ftStart = async () => {
+    if (cam) return;
+    cam = await FT.camera(q('[data-cam]'));
+    paint();
+  };
+
+  // Stop the camera and clear the local camera reference.
+  root.ftStop = () => {
+    cam?.stop();
+    cam = null;
+    paint();
+  };
+
+  // Clear all captured encodings and thumbnails.
+  root.ftReset = () => {
+    enc = [];
+    thumbs = [];
+    paint();
+  };
+
+  // Return the collected face encodings.
+  root.ftEncodings = () => enc;
+
+  // Initialize the component UI.
+  paint();
+
+  // Stop the camera when the page is leaving.
+  addEventListener('pagehide', () => cam?.stop());
+});
