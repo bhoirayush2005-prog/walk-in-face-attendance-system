@@ -27,4 +27,29 @@ document.querySelectorAll('.capture').forEach(root => {
   let cam = null;
   let busy = false;
 
-  
+  // User-facing messages for capture API responses.
+  const MSG = {
+    no_face: 'No face detected. Move closer and face the camera.',
+    multiple_faces: 'More than one face in view. Only the student should be in frame.',
+    error: 'Capture failed. Please try again.'
+  };
+
+  // Update the progress UI and notify listeners of the latest state.
+  function paint() {
+    const n = enc.length;
+    const done = n >= poses.length;
+
+    q('[data-count]').textContent = n;
+    q('[data-pct]').textContent = Math.round(n / poses.length * 100) + '%';
+    q('[data-bar]').style.width = n / poses.length * 100 + '%';
+
+    qa('[data-thumb]').forEach((t, i) => {
+      t.className = thumbs[i] ? 'ok' : '';
+      t.innerHTML = thumbs[i]
+        ? `<img alt="Sample ${i + 1}" src="${thumbs[i]}">`
+        : FT.icons.cam;
+    });
+
+    qa('[data-pose]').forEach((p, i) => p.classList.toggle('d', i < n));
+
+    
