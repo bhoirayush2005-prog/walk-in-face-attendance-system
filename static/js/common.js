@@ -111,4 +111,39 @@ document.querySelectorAll('.capture').forEach(root => {
       }
     }
 
-    
+    busy = false;
+    paint();
+  };
+
+  // Remove the most recently captured pose.
+  q('[data-retake]').onclick = () => {
+    enc.pop();
+    thumbs.pop();
+    paint();
+  };
+
+  // Public root-element controls for camera and capture state.
+  root.ftStart = async () => {
+    if (cam) return;
+    cam = await FT.camera(q('[data-cam]'));
+    paint();
+  };
+
+  root.ftStop = () => {
+    cam?.stop();
+    cam = null;
+    paint();
+  };
+
+  root.ftReset = () => {
+    enc = [];
+    thumbs = [];
+    paint();
+  };
+
+  root.ftEncodings = () => enc;
+
+  // Initialize the UI and stop the camera when leaving the page.
+  paint();
+  addEventListener('pagehide', () => cam?.stop());
+});
