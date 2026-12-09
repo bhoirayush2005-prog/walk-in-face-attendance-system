@@ -233,3 +233,28 @@ label {
 }
 
 
+/* =========================================
+   5. STATUS PILLS
+========================================= */
+
+.pill {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--okb);
+    color: var(--ok);
+}
+
+.pill.late {
+    background: var(--ltb);
+    color: var(--lt);
+}
+
+.pill.off {
+    background: var(--erb);
+    color: var(--er);
+}
+
+
