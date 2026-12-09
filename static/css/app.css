@@ -130,3 +130,53 @@ a {
     z-index: 99;
 }
 
+
+/* =========================================
+   3. BUTTONS
+========================================= */
+
+.btn {
+    height: 48px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid var(--bd);
+    background: var(--card);
+    color: var(--tx);
+    font: 600 14px Inter, sans-serif;
+    cursor: pointer;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    text-decoration: none;
+}
+
+.btn.p {
+    background: var(--pr);
+    border-color: var(--pr);
+    color: #fff;
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn.full {
+    width: 100%;
+}
+
+.btn.danger {
+    color: var(--er);
+    border-color: #fca5a5;
+}
+
+.btn.danger.p {
+    background: var(--er);
+    color: #fff;
+    border-color: var(--er);
+}
+
+
