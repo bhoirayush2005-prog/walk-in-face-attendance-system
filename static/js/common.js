@@ -77,3 +77,38 @@ document.querySelectorAll('.capture').forEach(root => {
       }
     }));
   }
+
+  // Capture the current frame and submit it for face encoding.
+  q('[data-cap]').onclick = async () => {
+    if (!cam || busy) return;
+
+    const img = cam.snap(640, 480);
+    const th = cam.snap(144, 168, .7);
+
+    if (!img) {
+      FT.toast('Camera is still starting. Try again in a second.');
+      return;
+    }
+
+    busy = true;
+    paint();
+
+    try {
+      const r = await FT.post(url, {
+        image: img,
+        pose: poses[enc.length]
+      });
+
+      if (r.status === 'ok') {
+        enc.push(r.encoding);
+        thumbs.push(th);
+      } else {
+        FT.toast(MSG[r.status] || MSG.error);
+      }
+    } catch (e) {
+      if (e.message !== 'auth') {
+        FT.toast('Could not reach the server. Check your connection and retry.');
+      }
+    }
+
+    
