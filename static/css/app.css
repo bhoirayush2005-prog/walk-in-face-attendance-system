@@ -258,3 +258,314 @@ label {
 }
 
 
+/* =========================================
+   6. AUTHENTICATION PAGE
+========================================= */
+
+.auth {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+}
+
+.brand {
+    background: linear-gradient(90deg, #1e293b, #0f172a);
+    color: #fff;
+    padding: 64px 72px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.mark {
+    background: var(--pr);
+    border-radius: 12px;
+    width: 48px;
+    height: 48px;
+
+    display: grid;
+    place-items: center;
+
+    color: #fff;
+}
+
+.eyebrow {
+    color: #93c5fd;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-top: 40px;
+}
+
+.brand h2 {
+    font-size: 38px;
+    line-height: 1.4;
+}
+
+/* Authentication illustration */
+
+.demo {
+    width: 384px;
+    max-width: 100%;
+    height: 272px;
+    margin: 16px auto;
+    border-radius: 24px;
+
+    background: #15243b;
+    position: relative;
+    overflow: hidden;
+
+    background-image:
+        linear-gradient(#20314c55 1px, transparent 1px),
+        linear-gradient(90deg, #20314c55 1px, transparent 1px);
+
+    background-size: 32px 32px;
+}
+
+.demo .h {
+    position: absolute;
+    left: 148px;
+    top: 46px;
+    width: 88px;
+    height: 112px;
+    border-radius: 50%;
+    background: #2b3c58;
+}
+
+.demo .s {
+    position: absolute;
+    left: 96px;
+    top: 170px;
+    width: 192px;
+    height: 132px;
+    border-radius: 50%;
+    background: #2b3c58;
+}
+
+.demo .f {
+    position: absolute;
+    left: 76px;
+    top: 24px;
+    width: 232px;
+    height: 200px;
+
+    border: 2px solid var(--pr);
+    border-radius: 12px;
+
+    clip-path: polygon(
+        0 0,
+        25% 0,
+        25% 4px,
+        75% 4px,
+        75% 0,
+        100% 0,
+        100% 100%,
+        75% 100%,
+        75% calc(100% - 4px),
+        25% calc(100% - 4px),
+        25% 100%,
+        0 100%
+    );
+}
+
+.demo .l {
+    position: absolute;
+    left: 104px;
+    top: 228px;
+
+    background: #1e3a52;
+    color: #bbf7d0;
+
+    border-radius: 14px;
+    padding: 4px 14px;
+
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Authentication features */
+
+.feat {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: #e2e8f0;
+    font-weight: 500;
+}
+
+.feat span {
+    background: #1e304c;
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+
+    display: grid;
+    place-items: center;
+
+    color: #93c5fd;
+}
+
+.foot {
+    margin-top: auto;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* Authentication form */
+
+.side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 32px;
+}
+
+.acard {
+    width: 560px;
+    max-width: 100%;
+    padding: 40px 48px;
+}
+
+.acard h1 {
+    font-size: 30px;
+}
+
+/* Authentication tabs */
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--soft);
+    padding: 4px;
+    border-radius: 8px;
+    margin-bottom: 32px;
+}
+
+.tabs button {
+    flex: 1;
+    height: 40px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--mu);
+    font: 600 14px Inter;
+    cursor: pointer;
+}
+
+.tabs button.on {
+    background: var(--card);
+    color: var(--tx);
+}
+
+.tabs a {
+    flex: 1;
+    height: 40px;
+    display: grid;
+    place-items: center;
+
+    border-radius: 6px;
+    color: var(--mu);
+    font: 600 14px Inter, sans-serif;
+}
+
+.tabs a.on {
+    background: var(--card);
+    color: var(--tx);
+}
+
+/* Password field */
+
+.pw {
+    position: relative;
+}
+
+.pw button {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+
+    background: none;
+    border: 0;
+    color: var(--mu);
+    cursor: pointer;
+}
+
+/* Form options */
+
+.opts {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    font-size: 13px;
+    margin: -4px 0 28px;
+}
+
+.opts label {
+    margin: 0;
+    display: flex;
+    gap: 10px;
+    font-weight: 400;
+}
+
+
+/* =========================================
+   7. ALERTS AND NOTIFICATIONS
+========================================= */
+
+.alert {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin: 0 0 20px;
+    font-size: 13px;
+}
+
+.alert.er {
+    background: var(--erb);
+    color: var(--er);
+}
+
+.alert.ok {
+    background: var(--okb);
+    color: var(--ok);
+}
+
+.alert.info {
+    background: var(--soft);
+    color: var(--mu);
+}
+
+.alert.warn {
+    background: var(--ltb);
+    color: var(--lt);
+}
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+
+    background: #0f172a;
+    color: #fff;
+
+    padding: 12px 18px;
+    border-radius: 10px;
+
+    font-size: 13px;
+    z-index: 50;
+    max-width: 90vw;
+}
+
