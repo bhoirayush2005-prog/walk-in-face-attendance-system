@@ -52,4 +52,28 @@ document.querySelectorAll('.capture').forEach(root => {
 
     qa('[data-pose]').forEach((p, i) => p.classList.toggle('d', i < n));
 
-    
+    const b = q('[data-cap]');
+    b.disabled = done || busy || !cam;
+    b.querySelector('span').textContent = busy
+      ? 'Checking…'
+      : done
+        ? 'All samples captured'
+        : 'Capture: ' + poses[n];
+
+    q('[data-retake]').disabled = !n || busy;
+    q('[data-hint]').textContent = done
+      ? 'All samples captured'
+      : 'Keep your face inside the guide';
+    q('[data-summary]').textContent = done
+      ? `${n} of ${poses.length} samples ready. You can now continue.`
+      : `Capture all ${poses.length} poses to continue.`;
+
+    root.dispatchEvent(new CustomEvent('capture:change', {
+      bubbles: true,
+      detail: {
+        count: n,
+        total: poses.length,
+        encodings: enc
+      }
+    }));
+  }
