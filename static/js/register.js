@@ -115,4 +115,14 @@
     reg.disabled = cap.ftEncodings().length < 5;
   };
 
-  
+  // Reset the form and capture state to begin another registration.
+  document.getElementById('reg-again')?.addEventListener('click', () => {
+    form.reset();
+    err();
+    cap.ftReset();
+    show(1);
+  });
+
+  // Start the flow with the details step.
+  show(1);
+})();
