@@ -1266,3 +1266,429 @@ tr + tr td {
 }
 
 
+/* =========================================
+   17. STUDENT DASHBOARD
+========================================= */
+
+.stop {
+    height: 80px;
+    background: var(--card);
+    border-bottom: 1px solid var(--bd);
+
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    padding: 0 max(24px, calc((100vw - 1280px) / 2));
+
+    font-weight: 600;
+}
+
+.stop .logo {
+    font-size: 23px;
+    gap: 12px;
+}
+
+.stop .mark {
+    width: 40px;
+    height: 40px;
+}
+
+.page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 24px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+
+/* =========================================
+   18. ATTENDANCE CALENDAR
+========================================= */
+
+.cal {
+    padding: 25px;
+}
+
+.cg {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    text-align: center;
+}
+
+.cg .dn {
+    color: var(--mu);
+    font-size: 12px;
+}
+
+.cg div.d {
+    height: 52px;
+    border-radius: 8px;
+
+    font-size: 13px;
+    padding-top: 8px;
+
+    position: relative;
+}
+
+.cg .d:not(.x) {
+    background: var(--bg);
+}
+
+.cg i {
+    position: absolute;
+    bottom: 9px;
+    left: calc(50% - 3px);
+
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+/* Attendance status colors */
+
+.pr {
+    background: #22c55e;
+}
+
+.lt {
+    background: #f97316;
+}
+
+.ab {
+    background: #ef4444;
+}
+
+/* Calendar legend */
+
+.lg {
+    display: flex;
+    gap: 24px;
+    margin-top: 20px;
+
+    font-size: 12px;
+    color: var(--mu);
+}
+
+.lg span {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.lg i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+/* Attendance statistics */
+
+.big {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.sm {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+}
+
+
+/* =========================================
+   19. PAGINATION
+========================================= */
+
+.pag {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    padding: 12px 24px;
+    align-items: center;
+
+    font-size: 13px;
+    color: var(--mu);
+}
+
+.pag a,
+.pag span.cur {
+    min-width: 32px;
+    height: 32px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.pag span.cur {
+    background: var(--pr);
+    color: #fff;
+}
+
+.pag a:hover {
+    background: var(--soft);
+}
+
+
+/* =========================================
+   20. DIALOG BOXES
+========================================= */
+
+dialog {
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    padding: 28px;
+
+    max-width: 420px;
+    width: 92%;
+
+    background: var(--card);
+    color: var(--tx);
+
+    margin: auto;
+}
+
+dialog::backdrop {
+    background: #0f172a99;
+}
+
+dialog h3 {
+    font-size: 18px;
+    margin-bottom: 8px;
+}
+
+dialog .acts {
+    margin-top: 20px;
+}
+
+
+/* =========================================
+   21. LOADING ANIMATION
+========================================= */
+
+@keyframes sk {
+    0% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.5;
+    }
+}
+
+.skel {
+    background: var(--soft);
+    border-radius: 8px;
+    height: 20px;
+    animation: sk 1.2s infinite;
+}
+
+
+/* =========================================
+   22. RESPONSIVE DESIGN - TABLET
+========================================= */
+
+@media (max-width: 900px) {
+
+    /* Authentication */
+
+    .auth {
+        grid-template-columns: 1fr;
+    }
+
+    .brand {
+        padding: 32px 24px;
+        gap: 8px;
+    }
+
+    .brand h2 {
+        font-size: 20px;
+    }
+
+    .brand .demo,
+    .brand .feat,
+    .brand .foot,
+    .eyebrow {
+        display: none;
+    }
+
+    .acard {
+        padding: 24px;
+    }
+
+    .side {
+        margin-top: -32px;
+        padding: 0 16px 24px;
+    }
+
+    /* Dashboard layout */
+
+    .shell {
+        grid-template-columns: 1fr;
+    }
+
+    .sb {
+        position: static;
+        height: auto;
+
+        flex-direction: row;
+        overflow-x: auto;
+
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .sb .logo,
+    .cap,
+    .live {
+        display: none;
+    }
+
+    .nav {
+        flex-direction: row;
+    }
+
+    .nav a {
+        height: 40px;
+        padding: 0 14px;
+        white-space: nowrap;
+    }
+
+    .main {
+        padding: 16px;
+    }
+
+    .stats,
+    .grid2,
+    .lw {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .grid2,
+    .lw {
+        grid-template-columns: 1fr;
+    }
+
+    .top {
+        padding: 0 16px;
+    }
+
+    .top small {
+        display: none;
+    }
+
+    /* Statistics */
+
+    .stat {
+        padding: 14px;
+    }
+
+    /* Forms */
+
+    .tool {
+        flex-direction: column;
+    }
+
+    .tool .inp {
+        width: 100% !important;
+    }
+
+    .stop {
+        padding: 0 16px;
+    }
+
+    .stop > div:not(.mark):not(.av) {
+        display: none;
+    }
+
+    .kv {
+        grid-template-columns: 1fr;
+    }
+
+    .th {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .row .btn {
+        width: 100%;
+    }
+
+    .acts {
+        flex-wrap: wrap;
+    }
+
+    .main .grid2 {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* Student dashboard */
+
+    .page {
+        padding: 24px 16px;
+    }
+
+    .page .grid2 {
+        grid-template-columns: 1fr !important;
+    }
+
+    .cg div.d {
+        height: 44px;
+    }
+
+    .big {
+        font-size: 44px;
+    }
+
+    .lw {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =========================================
+   23. RESPONSIVE DESIGN - MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+
+    .stats {
+        grid-template-columns: 1fr !important;
+    }
+
+    .pag {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+}
+
+
+/* =========================================
+   24. PRINT STYLES
+========================================= */
+
+@media print {
+
+    .sb,
+    .top,
+    .btn,
+    .pag {
+        display: none !important;
+    }
+
+    .shell {
+        display: block;
+    }
+}
