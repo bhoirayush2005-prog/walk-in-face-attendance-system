@@ -56,4 +56,63 @@
     cap.ftStart();
   });
 
+  // Enable registration only after the required face captures are complete.
+  const reg = document.getElementById('reg-submit');
+
+  cap.addEventListener('capture:change', e =>
+    reg.disabled = e.detail.count < e.detail.total
+  );
+
+  // Return to the details step and stop the capture process.
+  document.getElementById('reg-back').onclick = () => {
+    cap.ftStop();
+    show(1);
+  };
+
+  // Submit the details and face encodings to the backend.
+  reg.onclick = async () => {
+    reg.disabled = true;
+    reg.textContent = 'Registering…';
+
+    const f = Object.fromEntries(new FormData(form));
+    f.encodings = cap.ftEncodings();
+
+    try {
+      const r = await FT.post(form.dataset.url, f);
+
+      if (r.status === 'ok') {
+        cap.ftStop();
+        const u = r.user;
+
+        document.querySelector('[data-s=name]').textContent = u.name;
+        document.querySelectorAll('[data-s=name2]').forEach(x =>
+          x.textContent = u.name
+        );
+
+        document.querySelector('[data-s=roll]').textContent = u.roll_no;
+        document.querySelector('[data-s=div]').textContent = u.division;
+        document.querySelector('[data-s=email]').textContent = u.email;
+        document.querySelector('[data-s=ini]').textContent = u.name
+          .split(' ')
+          .map(w => w[0])
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+
+        show(3);
+      } else {
+        cap.ftStop();
+        show(1);
+        err(r.errors || {});
+        FT.toast(r.message || 'Please fix the highlighted fields.');
+      }
+    } catch (x) {
+      if (x.message !== 'auth')
+        FT.toast('Could not reach the server. Nothing was saved.');
+    }
+
+    reg.textContent = 'Register';
+    reg.disabled = cap.ftEncodings().length < 5;
+  };
+
   
