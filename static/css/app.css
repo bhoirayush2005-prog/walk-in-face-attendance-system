@@ -718,3 +718,177 @@ label {
 }
 
 
+/* =========================================
+   9. DASHBOARD STATISTICS
+========================================= */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.stat {
+    padding: 16px 20px;
+    position: relative;
+
+    color: var(--mu);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.stat b {
+    display: inline;
+    font-size: 28px;
+    color: var(--tx);
+}
+
+.stat small {
+    font-size: 10px;
+    margin-left: 8px;
+}
+
+.stat svg {
+    position: absolute;
+    right: 20px;
+    top: 16px;
+    width: 18px;
+}
+
+
+/* =========================================
+   10. ROWS AND TABLES
+========================================= */
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+    flex-wrap: wrap;
+}
+
+.row > div {
+    flex: 1;
+    min-width: 200px;
+}
+
+.row h3 {
+    font-size: 19px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    background: var(--bg);
+    color: var(--mu);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    padding: 13px 24px;
+}
+
+td {
+    padding: 14px 24px;
+    font-size: 13px;
+}
+
+tr + tr td {
+    border-top: 1px solid var(--soft);
+}
+
+.tw {
+    overflow-x: auto;
+}
+
+/* Table heading */
+
+.th {
+    padding: 22px 24px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.th h3 {
+    font-size: 18px;
+}
+
+.th span {
+    color: var(--mu);
+    font-size: 12px;
+}
+
+.note {
+    padding: 12px 24px;
+    color: var(--mu);
+    font-size: 11px;
+}
+
+
+/* =========================================
+   11. STEPS AND FORMS
+========================================= */
+
+.steps {
+    display: flex;
+    gap: 12px;
+    padding: 20px 24px;
+}
+
+.steps div {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--mu);
+}
+
+.steps i {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+
+    background: var(--soft);
+
+    display: grid;
+    place-items: center;
+
+    font-style: normal;
+    font-size: 12px;
+}
+
+.steps .on {
+    color: var(--tx);
+}
+
+.steps .on i {
+    background: var(--pr);
+    color: #fff;
+}
+
+.grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.form {
+    padding: 32px;
+}
+
+.acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+
