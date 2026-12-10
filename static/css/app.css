@@ -569,3 +569,152 @@ label {
     max-width: 90vw;
 }
 
+
+/* =========================================
+   8. MAIN DASHBOARD LAYOUT
+========================================= */
+
+.shell {
+    display: grid;
+    grid-template-columns: 256px 1fr;
+    min-height: 100vh;
+}
+
+/* Sidebar */
+
+.sb {
+    background: var(--nav);
+    color: #cbd5e1;
+    padding: 32px 20px 24px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+
+    position: sticky;
+    top: 0;
+    height: 100vh;
+}
+
+.sb .logo {
+    font-size: 23px;
+    color: #fff;
+    gap: 12px;
+}
+
+.sb .mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+}
+
+.cap {
+    font-size: 10px;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: -16px;
+}
+
+/* Navigation */
+
+.nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav a {
+    height: 48px;
+    padding-left: 14px;
+    border-radius: 8px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    color: #cbd5e1;
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.nav a.on {
+    background: var(--navsel);
+    color: #fff;
+    font-weight: 600;
+}
+
+.nav a:hover {
+    background: #17263d;
+}
+
+/* Live status */
+
+.live {
+    margin-top: auto;
+    background: #17263d;
+    border-radius: 8px;
+    padding: 10px 12px;
+
+    display: flex;
+    gap: 10px;
+    align-items: center;
+
+    color: #4ade80;
+    font-size: 12px;
+}
+
+.live b {
+    color: #e2e8f0;
+    display: block;
+}
+
+.live small {
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+/* Top navigation bar */
+
+.top {
+    height: 72px;
+    background: var(--card);
+
+    display: flex;
+    align-items: center;
+    gap: 20px;
+
+    padding: 0 32px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.top .sp {
+    flex: 1;
+}
+
+.top small {
+    color: var(--mu);
+    font-weight: 400;
+    font-size: 12px;
+}
+
+.av {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+
+    background: linear-gradient(135deg, #60a5fa, #1e3a8a);
+    flex: none;
+}
+
+/* Main content */
+
+.main {
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 1184px;
+}
+
+
