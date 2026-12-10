@@ -569,3 +569,1126 @@ label {
     max-width: 90vw;
 }
 
+
+/* =========================================
+   8. MAIN DASHBOARD LAYOUT
+========================================= */
+
+.shell {
+    display: grid;
+    grid-template-columns: 256px 1fr;
+    min-height: 100vh;
+}
+
+/* Sidebar */
+
+.sb {
+    background: var(--nav);
+    color: #cbd5e1;
+    padding: 32px 20px 24px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+
+    position: sticky;
+    top: 0;
+    height: 100vh;
+}
+
+.sb .logo {
+    font-size: 23px;
+    color: #fff;
+    gap: 12px;
+}
+
+.sb .mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+}
+
+.cap {
+    font-size: 10px;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: -16px;
+}
+
+/* Navigation */
+
+.nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav a {
+    height: 48px;
+    padding-left: 14px;
+    border-radius: 8px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    color: #cbd5e1;
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.nav a.on {
+    background: var(--navsel);
+    color: #fff;
+    font-weight: 600;
+}
+
+.nav a:hover {
+    background: #17263d;
+}
+
+/* Live status */
+
+.live {
+    margin-top: auto;
+    background: #17263d;
+    border-radius: 8px;
+    padding: 10px 12px;
+
+    display: flex;
+    gap: 10px;
+    align-items: center;
+
+    color: #4ade80;
+    font-size: 12px;
+}
+
+.live b {
+    color: #e2e8f0;
+    display: block;
+}
+
+.live small {
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+/* Top navigation bar */
+
+.top {
+    height: 72px;
+    background: var(--card);
+
+    display: flex;
+    align-items: center;
+    gap: 20px;
+
+    padding: 0 32px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.top .sp {
+    flex: 1;
+}
+
+.top small {
+    color: var(--mu);
+    font-weight: 400;
+    font-size: 12px;
+}
+
+.av {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+
+    background: linear-gradient(135deg, #60a5fa, #1e3a8a);
+    flex: none;
+}
+
+/* Main content */
+
+.main {
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 1184px;
+}
+
+
+/* =========================================
+   9. DASHBOARD STATISTICS
+========================================= */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.stat {
+    padding: 16px 20px;
+    position: relative;
+
+    color: var(--mu);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.stat b {
+    display: inline;
+    font-size: 28px;
+    color: var(--tx);
+}
+
+.stat small {
+    font-size: 10px;
+    margin-left: 8px;
+}
+
+.stat svg {
+    position: absolute;
+    right: 20px;
+    top: 16px;
+    width: 18px;
+}
+
+
+/* =========================================
+   10. ROWS AND TABLES
+========================================= */
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+    flex-wrap: wrap;
+}
+
+.row > div {
+    flex: 1;
+    min-width: 200px;
+}
+
+.row h3 {
+    font-size: 19px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    background: var(--bg);
+    color: var(--mu);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    padding: 13px 24px;
+}
+
+td {
+    padding: 14px 24px;
+    font-size: 13px;
+}
+
+tr + tr td {
+    border-top: 1px solid var(--soft);
+}
+
+.tw {
+    overflow-x: auto;
+}
+
+/* Table heading */
+
+.th {
+    padding: 22px 24px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.th h3 {
+    font-size: 18px;
+}
+
+.th span {
+    color: var(--mu);
+    font-size: 12px;
+}
+
+.note {
+    padding: 12px 24px;
+    color: var(--mu);
+    font-size: 11px;
+}
+
+
+/* =========================================
+   11. STEPS AND FORMS
+========================================= */
+
+.steps {
+    display: flex;
+    gap: 12px;
+    padding: 20px 24px;
+}
+
+.steps div {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--mu);
+}
+
+.steps i {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+
+    background: var(--soft);
+
+    display: grid;
+    place-items: center;
+
+    font-style: normal;
+    font-size: 12px;
+}
+
+.steps .on {
+    color: var(--tx);
+}
+
+.steps .on i {
+    background: var(--pr);
+    color: #fff;
+}
+
+.grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.form {
+    padding: 32px;
+}
+
+.acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+
+/* =========================================
+   12. CAMERA AND FACE RECOGNITION
+========================================= */
+
+.cam {
+    background: #0f172a;
+    border-radius: 12px;
+    aspect-ratio: 16 / 9;
+
+    position: relative;
+    overflow: hidden;
+
+    display: grid;
+    place-items: center;
+
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.cam video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.cam .ov {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    width: 208px;
+    height: 276px;
+    max-height: 86%;
+
+    transform: translate(-50%, -50%);
+
+    border: 2px solid var(--pr);
+    border-radius: 50%;
+}
+
+.cam .badge {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+
+    background: #0f172acc;
+    border-radius: 16px;
+    padding: 6px 12px;
+
+    font-size: 12px;
+    color: #fff;
+
+    display: flex;
+    gap: 8px;
+    align-items: center;
+
+    z-index: 2;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+}
+
+.cam p {
+    position: absolute;
+    bottom: 12px;
+    z-index: 2;
+}
+
+.cam.nocamera {
+    aspect-ratio: 16 / 9;
+}
+
+.cam .nocam {
+    padding: 0 24px;
+    text-align: center;
+}
+
+/* Face match frame */
+
+.match {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    transform: translate(-50%, -50%);
+
+    width: 244px;
+    height: 284px;
+
+    border: 2px solid #22c55e;
+    border-radius: 12px;
+
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.match span {
+    background: #22c55e;
+    color: #fff;
+
+    border-radius: 16px;
+    padding: 6px 12px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    margin-bottom: -14px;
+    white-space: nowrap;
+}
+
+.match.er {
+    border-color: #ef4444;
+}
+
+.match.er span {
+    background: #ef4444;
+}
+
+.match.hide {
+    display: none !important;
+}
+
+
+/* =========================================
+   13. FACE SAMPLE COLLECTION
+========================================= */
+
+.samples {
+    padding: 25px;
+}
+
+.samples h3 {
+    display: flex;
+    justify-content: space-between;
+    font-size: 18px;
+}
+
+.bar {
+    height: 6px;
+    background: var(--soft);
+    border-radius: 3px;
+    margin: 16px 0;
+}
+
+.bar div {
+    height: 100%;
+    background: var(--pr);
+    border-radius: 3px;
+    transition: width 0.3s;
+}
+
+.thumbs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.thumbs div {
+    width: 72px;
+    height: 84px;
+
+    border-radius: 8px;
+    background: var(--soft);
+
+    display: grid;
+    place-items: center;
+
+    color: var(--mu);
+    overflow: hidden;
+    position: relative;
+}
+
+.thumbs div.ok {
+    background: linear-gradient(135deg, #475569, #1e293b);
+    color: #4ade80;
+}
+
+.thumbs img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.poses {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+.poses span {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--mu);
+}
+
+.poses .d {
+    color: var(--ok);
+}
+
+.tip {
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 12px;
+
+    font-size: 12px;
+    color: var(--mu);
+}
+
+
+/* =========================================
+   14. SUCCESS AND EMPTY STATES
+========================================= */
+
+.ok-big {
+    text-align: center;
+    padding: 40px 24px;
+}
+
+.ok-big .c {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+
+    background: var(--okb);
+    color: var(--ok);
+
+    display: grid;
+    place-items: center;
+
+    margin: 0 auto 16px;
+}
+
+.ok-big .c svg {
+    width: 36px;
+    height: 36px;
+}
+
+.empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--mu);
+}
+
+.empty .c {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+
+    background: var(--soft);
+
+    display: grid;
+    place-items: center;
+
+    margin: 0 auto 14px;
+}
+
+.empty h3 {
+    color: var(--tx);
+    font-size: 17px;
+    margin-bottom: 4px;
+}
+
+.empty .btn {
+    margin-top: 16px;
+}
+
+
+/* =========================================
+   15. TOOLS AND USER DETAILS
+========================================= */
+
+.tool {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.tool .inp {
+    flex: 1;
+    min-width: 200px;
+}
+
+.who {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.who small {
+    display: block;
+    color: var(--mu);
+    font-size: 12px;
+}
+
+.ini {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+
+    background: var(--navsel);
+    color: #fff;
+
+    display: grid;
+    place-items: center;
+
+    font-weight: 600;
+    font-size: 13px;
+    flex: none;
+}
+
+.kv {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 8px 16px;
+    font-size: 13px;
+}
+
+.kv dt {
+    color: var(--mu);
+}
+
+
+/* =========================================
+   16. LOGS AND ACTIVITY
+========================================= */
+
+.lw {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr;
+    gap: 24px;
+}
+
+.lc {
+    padding: 12px 24px;
+
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.lc + .lc {
+    border-top: 1px solid var(--soft);
+}
+
+.lc small {
+    display: block;
+    color: var(--mu);
+    font-size: 12px;
+}
+
+.vs-ok #vs {
+    color: var(--ok);
+}
+
+.vs-er #vs {
+    color: var(--er);
+}
+
+.vs-info #vs {
+    color: var(--pr);
+}
+
+
+/* =========================================
+   17. STUDENT DASHBOARD
+========================================= */
+
+.stop {
+    height: 80px;
+    background: var(--card);
+    border-bottom: 1px solid var(--bd);
+
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    padding: 0 max(24px, calc((100vw - 1280px) / 2));
+
+    font-weight: 600;
+}
+
+.stop .logo {
+    font-size: 23px;
+    gap: 12px;
+}
+
+.stop .mark {
+    width: 40px;
+    height: 40px;
+}
+
+.page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 24px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+
+/* =========================================
+   18. ATTENDANCE CALENDAR
+========================================= */
+
+.cal {
+    padding: 25px;
+}
+
+.cg {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    text-align: center;
+}
+
+.cg .dn {
+    color: var(--mu);
+    font-size: 12px;
+}
+
+.cg div.d {
+    height: 52px;
+    border-radius: 8px;
+
+    font-size: 13px;
+    padding-top: 8px;
+
+    position: relative;
+}
+
+.cg .d:not(.x) {
+    background: var(--bg);
+}
+
+.cg i {
+    position: absolute;
+    bottom: 9px;
+    left: calc(50% - 3px);
+
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+/* Attendance status colors */
+
+.pr {
+    background: #22c55e;
+}
+
+.lt {
+    background: #f97316;
+}
+
+.ab {
+    background: #ef4444;
+}
+
+/* Calendar legend */
+
+.lg {
+    display: flex;
+    gap: 24px;
+    margin-top: 20px;
+
+    font-size: 12px;
+    color: var(--mu);
+}
+
+.lg span {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.lg i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+/* Attendance statistics */
+
+.big {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.sm {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+}
+
+
+/* =========================================
+   19. PAGINATION
+========================================= */
+
+.pag {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    padding: 12px 24px;
+    align-items: center;
+
+    font-size: 13px;
+    color: var(--mu);
+}
+
+.pag a,
+.pag span.cur {
+    min-width: 32px;
+    height: 32px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.pag span.cur {
+    background: var(--pr);
+    color: #fff;
+}
+
+.pag a:hover {
+    background: var(--soft);
+}
+
+
+/* =========================================
+   20. DIALOG BOXES
+========================================= */
+
+dialog {
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    padding: 28px;
+
+    max-width: 420px;
+    width: 92%;
+
+    background: var(--card);
+    color: var(--tx);
+
+    margin: auto;
+}
+
+dialog::backdrop {
+    background: #0f172a99;
+}
+
+dialog h3 {
+    font-size: 18px;
+    margin-bottom: 8px;
+}
+
+dialog .acts {
+    margin-top: 20px;
+}
+
+
+/* =========================================
+   21. LOADING ANIMATION
+========================================= */
+
+@keyframes sk {
+    0% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.5;
+    }
+}
+
+.skel {
+    background: var(--soft);
+    border-radius: 8px;
+    height: 20px;
+    animation: sk 1.2s infinite;
+}
+
+
+/* =========================================
+   22. RESPONSIVE DESIGN - TABLET
+========================================= */
+
+@media (max-width: 900px) {
+
+    /* Authentication */
+
+    .auth {
+        grid-template-columns: 1fr;
+    }
+
+    .brand {
+        padding: 32px 24px;
+        gap: 8px;
+    }
+
+    .brand h2 {
+        font-size: 20px;
+    }
+
+    .brand .demo,
+    .brand .feat,
+    .brand .foot,
+    .eyebrow {
+        display: none;
+    }
+
+    .acard {
+        padding: 24px;
+    }
+
+    .side {
+        margin-top: -32px;
+        padding: 0 16px 24px;
+    }
+
+    /* Dashboard layout */
+
+    .shell {
+        grid-template-columns: 1fr;
+    }
+
+    .sb {
+        position: static;
+        height: auto;
+
+        flex-direction: row;
+        overflow-x: auto;
+
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .sb .logo,
+    .cap,
+    .live {
+        display: none;
+    }
+
+    .nav {
+        flex-direction: row;
+    }
+
+    .nav a {
+        height: 40px;
+        padding: 0 14px;
+        white-space: nowrap;
+    }
+
+    .main {
+        padding: 16px;
+    }
+
+    .stats,
+    .grid2,
+    .lw {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .grid2,
+    .lw {
+        grid-template-columns: 1fr;
+    }
+
+    .top {
+        padding: 0 16px;
+    }
+
+    .top small {
+        display: none;
+    }
+
+    /* Statistics */
+
+    .stat {
+        padding: 14px;
+    }
+
+    /* Forms */
+
+    .tool {
+        flex-direction: column;
+    }
+
+    .tool .inp {
+        width: 100% !important;
+    }
+
+    .stop {
+        padding: 0 16px;
+    }
+
+    .stop > div:not(.mark):not(.av) {
+        display: none;
+    }
+
+    .kv {
+        grid-template-columns: 1fr;
+    }
+
+    .th {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .row .btn {
+        width: 100%;
+    }
+
+    .acts {
+        flex-wrap: wrap;
+    }
+
+    .main .grid2 {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* Student dashboard */
+
+    .page {
+        padding: 24px 16px;
+    }
+
+    .page .grid2 {
+        grid-template-columns: 1fr !important;
+    }
+
+    .cg div.d {
+        height: 44px;
+    }
+
+    .big {
+        font-size: 44px;
+    }
+
+    .lw {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =========================================
+   23. RESPONSIVE DESIGN - MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+
+    .stats {
+        grid-template-columns: 1fr !important;
+    }
+
+    .pag {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+}
+
+
+/* =========================================
+   24. PRINT STYLES
+========================================= */
+
+@media print {
+
+    .sb,
+    .top,
+    .btn,
+    .pag {
+        display: none !important;
+    }
+
+    .shell {
+        display: block;
+    }
+}
