@@ -362,3 +362,18 @@ def admin_live_stop():
 
     return redirect(url_for('admin_dashboard'))
 
+# -------------------- FACE RECOGNITION PREVIEW --------------------
+
+# Generate sample responses to simulate face recognition
+_seq = itertools.cycle([
+    'no_face',
+    'waiting_for_blink',
+    'marked',
+    'no_face',
+    'waiting_for_blink',
+    'unknown',
+    'waiting_for_blink',
+    'already_marked'
+])
+
+_who = itertools.cycle(NAMES)
