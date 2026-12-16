@@ -451,4 +451,32 @@ def student_attendance():
             )
         )
 
-   
+    # Complete the last calendar row
+    cells += [None] * (-len(cells) % 7)
+
+    # Calculate attendance summary
+    attendance_statuses = [
+        cell['status']
+        for cell in cells
+        if cell and cell['status']
+    ]
+
+    total_attendance_days = len(attendance_statuses)
+
+    attended = (
+        attendance_statuses.count('present') +
+        attendance_statuses.count('late')
+    )
+
+    summary = dict(
+        total=total_attendance_days,
+        attended=attended,
+        present=attended,
+        absent=attendance_statuses.count('absent'),
+        late=attendance_statuses.count('late'),
+        pct=round(
+            attended / total_attendance_days * 100
+        ) if total_attendance_days else 0
+    )
+
+  
