@@ -479,4 +479,23 @@ def student_attendance():
         ) if total_attendance_days else 0
     )
 
-  
+    # Available months in the attendance calendar
+    months = [
+        dict(value=value, label=label)
+        for value, label in [
+            ('2026-11', 'November 2026'),
+            ('2026-10', 'October 2026'),
+            ('2026-09', 'September 2026')
+        ]
+    ]
+
+    return render_template(
+        'student/attendance.html',
+        user=USERS[0],
+        month=year_month,
+        months=months,
+        month_label=calendar.month_name[month] + f' {year}',
+        cells=cells,
+        summary=summary,
+        requirement=75
+    )
