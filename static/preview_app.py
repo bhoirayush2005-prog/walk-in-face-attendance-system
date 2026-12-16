@@ -86,3 +86,140 @@ def ctx():
         academic_year='2026–27'
     )
 
+# -------------------- HOME AND AUTHENTICATION --------------------
+
+# Redirect the home page to login
+@app.route('/')
+def index():
+    return redirect(url_for('login'))
+
+# Login for students and administrators
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+
+    role = request.values.get('role', 'student')
+
+    if request.method == 'POST':
+
+        identifier = request.form['identifier']
+        password = request.form['password']
+
+        if not identifier or password in ('', 'wrong'):
+
+            flash(
+                'Invalid credentials. Check your ' +
+                ('username' if role == 'admin' else 'email') +
+                ' and password.',
+                'error'
+            )
+
+            return render_template(
+                'auth/login.html',
+                role=role,
+                identifier=identifier
+            )
+
+        if role == 'admin':
+            return redirect(url_for('admin_dashboard'))
+
+        return redirect(url_for('student_attendance'))
+
+    return render_template('auth/login.html', role=role)
+
+# Logout and return to login page
+@app.route('/logout')
+def logout():
+    return redirect(url_for('login'))
+
+# Send password reset confirmation
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+
+    if request.method == 'POST':
+        return render_template(
+            'auth/reset_sent.html',
+            email=request.form['email']
+        )
+
+    return render_template('auth/forgot.html')
+
+# Reset the user's password
+@app.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+
+    if token == 'expired':
+        return render_template(
+            'auth/reset_password.html',
+            expired=True
+        )
+
+    if request.method == 'POST':
+
+        flash('Password updated. Please sign in.', 'success')
+
+        return redirect(url_for('login'))
+
+    return render_template('auth/reset_password.html')
+
+# -------------------- ADMIN DASHBOARD --------------------
+
+@app.route('/admin/dashboard')
+def admin_dashboard():
+
+    return render_template(
+        'admin/dashboard.html',
+        stats=STATS,
+        recent=LOGS,
+        today='27 Nov 2026',
+        live_active=LIVE['on']
+    )
+
+# -------------------- STUDENT REGISTRATION --------------------
+
+@app.route('/admin/register', methods=['GET', 'POST'])
+def admin_register():
+
+    if request.method == 'POST':
+
+        data = request.get_json()
+
+        # Check whether the roll number already exists
+        if data['roll_no'].upper() == 'MCA001':
+
+            return jsonify(
+                status='error',
+                errors={
+                    'roll_no': 'This roll number is already registered.'
+                }
+            )
+
+        return jsonify(
+            status='ok',
+            user=dict(
+                name=data['name'],
+                roll_no=data['roll_no'],
+                division=data['division'],
+                email=data['email']
+            )
+        )
+
+    return render_template(
+        'admin/register.html',
+        divisions=DIVISIONS
+    )
+
+# Capture a student's face and return a sample encoding
+@app.route('/admin/capture-face', methods=['POST'])
+def admin_capture_face():
+
+    return jsonify(
+        status='ok',
+        encoding=[0.0] * 128
+    )
+
+# Save the captured face encoding
+@app.route('/admin/save-encoding', methods=['POST'])
+def admin_save_encoding():
+
+    return jsonify(status='ok')
+
