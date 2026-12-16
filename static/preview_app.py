@@ -223,3 +223,30 @@ def admin_save_encoding():
 
     return jsonify(status='ok')
 
+# -------------------- STUDENT MANAGEMENT --------------------
+
+# Display all students with search and pagination
+@app.route('/admin/users')
+def admin_users():
+
+    query = request.args.get('q', '').lower()
+
+    users = [
+        user for user in USERS
+        if query in (
+            user['name'] +
+            user['roll_no'] +
+            user['email']
+        ).lower()
+    ]
+
+    return render_template(
+        'admin/users.html',
+        users=users,
+        total=120 if not query else len(users),
+        page=int(request.args.get('page', 1)),
+        pages=24 if not query else 1,
+        q=query,
+        division=request.args.get('division'),
+        divisions=DIVISIONS
+    )
