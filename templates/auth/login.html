@@ -11,12 +11,12 @@
     <a
       class="{{ 'on' if role == 'student' }}"
       href="{{ url_for('login', role='student') }}"
-      {{ 'aria-current=page' if role == 'student' }}
+      {{ 'aria-current="page"' if role == 'student' }}
     >Student</a>
     <a
       class="{{ 'on' if role == 'admin' }}"
       href="{{ url_for('login', role='admin') }}"
-      {{ 'aria-current=page' if role == 'admin' }}
+      {{ 'aria-current="page"' if role == 'admin' }}
     >Admin</a>
   </nav>
 

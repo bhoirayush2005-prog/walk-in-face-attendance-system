@@ -580,6 +580,10 @@ label {
     min-height: 100vh;
 }
 
+.shell > div {
+    min-width: 0;
+}
+
 /* Sidebar */
 
 .sb {
@@ -1570,9 +1574,7 @@ dialog .acts {
         padding: 16px;
     }
 
-    .stats,
-    .grid2,
-    .lw {
+    .stats {
         grid-template-columns: 1fr 1fr;
     }
 

@@ -8,7 +8,8 @@
   const form = document.getElementById('reg-form'),
     cap = document.querySelector('.capture'),
     steps = [...document.querySelectorAll('[data-step]')],
-    ind = [...document.querySelectorAll('.steps div')];
+    ind = [...document.querySelectorAll('.steps div')],
+    requiredSamples = JSON.parse(cap.dataset.poses || '[]').length || 5;
 
   // Show only the selected registration step and update progress indicators.
   const show = n => {
@@ -40,6 +41,18 @@
 
     const f = Object.fromEntries(new FormData(form)),
       m = {};
+
+    if (!f.name?.trim())
+      m.name = 'Enter the student’s full name.';
+
+    if (!f.roll_no?.trim())
+      m.roll_no = 'Enter a roll number.';
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((f.email || '').trim()))
+      m.email = 'Enter a valid email address.';
+
+    if (!f.division?.trim())
+      m.division = 'Select a division.';
 
     if (f.password.length < 6)
       m.password = 'Use at least 6 characters.';
@@ -92,8 +105,10 @@
         document.querySelector('[data-s=roll]').textContent = u.roll_no;
         document.querySelector('[data-s=div]').textContent = u.division;
         document.querySelector('[data-s=email]').textContent = u.email;
-        document.querySelector('[data-s=ini]').textContent = u.name
-          .split(' ')
+        document.querySelector('[data-s=ini]').textContent = (u.name || '')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
           .map(w => w[0])
           .join('')
           .slice(0, 2)
@@ -112,7 +127,7 @@
     }
 
     reg.textContent = 'Register';
-    reg.disabled = cap.ftEncodings().length < 5;
+    reg.disabled = cap.ftEncodings().length < requiredSamples;
   };
 
   // Reset the form and capture state to begin another registration.
