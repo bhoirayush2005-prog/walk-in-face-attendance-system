@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- Document metadata -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() if csrf_token is defined else '' }}">
+
+    <!-- Page title -->
+    <title>{% block title %}FaceTrack{% endblock %} · FaceTrack</title>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  </head>
+
+  <body>
+    <!-- Accessibility navigation -->
+    <a class="skip" href="#content">Skip to content</a>
+
+    <!-- Main page content -->
+    {% block body %}{% endblock %}
+
+    <!-- Shared scripts -->
+    <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+
+    <!-- Page-specific scripts -->
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
