@@ -300,3 +300,25 @@ def admin_user_toggle(user_id):
         url_for('admin_user_detail', user_id=user_id)
     )
 
+# -------------------- ATTENDANCE REPORTS --------------------
+
+# Display attendance reports
+@app.route('/admin/reports')
+def admin_reports():
+
+    return render_template(
+        'admin/reports.html',
+        rows=LOGS,
+        total=len(LOGS),
+        date_from='2026-11-01',
+        date_to='2026-11-27',
+        division=request.args.get('division'),
+        divisions=DIVISIONS
+    )
+
+# Download attendance report
+@app.route('/admin/reports/download/<format>')
+def admin_reports_download(format):
+
+    return 'Backend: return the .xlsx/.pdf file here', 501
+
