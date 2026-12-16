@@ -33,7 +33,7 @@
   // Generate a unique identifier for this live attendance session.
   const clientId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
 
-  let cam, busy = false, hold = 0, fails = 0;
+  let cam, busy = false, hold = 0, fails = 0, timer = null;
 
   // Update the status panel and optional status tag.
   const set = (cls, title, desc, tag, tagCls) => {
@@ -58,12 +58,12 @@
 
     unknown: r => {
       set('vs-er', 'Face not recognised.', 'Please see the administrator.', 'Unknown', 'er');
-      hold = 3000;
+      hold = Date.now() + 3000;
     },
 
     already_marked: r => {
       set('vs-info', 'Already marked today.', `${r.name} · ${r.time || ''}`, r.name);
-      hold = 3000;
+      hold = Date.now() + 3000;
     },
 
     marked: r => {
@@ -73,7 +73,7 @@
         `${r.name} · ${r.roll_no} · ${r.division} · ${r.time}`,
         `${r.name} · ${r.match}% match`
       );
-      hold = 3500;
+      hold = Date.now() + 3500;
       add(r);
     }
   };
@@ -85,7 +85,14 @@
     const d = document.createElement('div');
     d.className = 'lc';
 
-    const ini = r.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const ini = (r.name || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(w => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
     d.innerHTML = `<div class="ini"></div><div><b style="font-weight:500"></b><small></small></div>`;
 
     d.querySelector('.ini').textContent = ini;
@@ -115,7 +122,10 @@
       fails = 0;
       (STATES[r.status] || STATES.no_face)(r);
     } catch (e) {
-      if (++fails >= 3) {
+      if (e.message === 'auth') {
+        clearInterval(timer);
+        timer = null;
+      } else if (++fails >= 3) {
         set('vs-er', 'Connection problem', 'Cannot reach the server. Retrying…');
       }
     }
@@ -130,10 +140,14 @@
     if (!c) {
       set('vs-er', 'Camera unavailable', 'Fix the camera issue shown above, then reload.');
     } else {
-      setInterval(tick, 600);
+      timer = setInterval(tick, 600);
     }
   });
 
-  // Stop the camera when the page is left.
-  addEventListener('pagehide', () => cam?.stop());
+  // Stop the camera and polling timer when the page is left.
+  addEventListener('pagehide', () => {
+    clearInterval(timer);
+    timer = null;
+    cam?.stop();
+  });
 })();

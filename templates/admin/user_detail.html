@@ -32,7 +32,7 @@
 
 {# Account activation confirmation #}
 <dialog id="toggle-dlg" aria-labelledby="dlg-t"><h3 id="dlg-t">{{ 'Deactivate' if u.is_active else 'Reactivate' }} {{ u.name }}?</h3><p class="sub">{{ 'They will no longer be recognised at the camera. History is preserved and you can reactivate any time.' if u.is_active else 'They will be recognised at the camera again.' }}</p>
- <form method="post" action="{{ url_for('admin_user_toggle', user_id=u.id) }}">{{ csrf() }}<div class="acts"><button type="button" class="btn" data-close-dialog>Cancel</button><button class="btn {{ 'danger p' if u.is_active else 'p' }}">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button></div></form></dialog>
+ <form method="post" action="{{ url_for('admin_user_toggle', user_id=u.id) }}">{{ csrf() }}<div class="acts"><button type="button" class="btn" data-close-dialog>Cancel</button><button class="btn {{ 'danger p' if u.is_active else 'p' }}" data-loading="Updating…">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button></div></form></dialog>
 {% endblock %}
 {# Face recapture behavior #}
 {% block scripts %}<script src="{{ url_for('static', filename='js/capture.js') }}"></script>
@@ -44,5 +44,5 @@
  save.onclick=async()=>{save.disabled=true;save.textContent='Saving…';
   try{const r=await FT.post(box.dataset.saveUrl,{user_id:+box.dataset.user,encodings:cap.ftEncodings()});
    if(r.status==='ok'){FT.toast('Face data updated.');setTimeout(()=>location.reload(),900)}else{FT.toast(r.message||'Could not save face data.');save.disabled=false}}
-  catch(e){FT.toast('Could not reach the server. Nothing was saved.');save.disabled=false}save.textContent='Save new face data'};})();
+  catch(e){if(e.message!=='auth')FT.toast('Could not reach the server. Nothing was saved.');save.disabled=false}save.textContent='Save new face data'};})();
 </script>{% endblock %}

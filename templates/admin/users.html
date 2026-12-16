@@ -90,7 +90,7 @@
                         <span class="cur" aria-current="page">{{ n }}</span>
                     {% elif n <= 3 or n > pages - 1 or (n - page)|abs <= 1 %}
                         <a href="{{ url_for('admin_users', page=n, q=q, division=division) }}">{{ n }}</a>
-                    {% elif n == 4 %}
+                    {% elif (n == 4 and page > 5) or (n == pages - 1 and page < pages - 2) or (n == 4 and page <= 3 and pages > 4) %}
                         <span>…</span>
                     {% endif %}
                 {% endfor %}

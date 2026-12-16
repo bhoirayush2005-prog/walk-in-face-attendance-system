@@ -1,0 +1,108 @@
+{% extends 'base_student.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}My Attendance{% endblock %}
+
+{% block content %}
+  {# vars: user{name,roll_no,division}, month, months[{value,label}], month_label, cells[{day,status}|None], summary{total,attended,present,absent,late,pct}, requirement #}
+  <div class="th" style="padding:0">
+    <div>
+      <h1>My Attendance</h1>
+      <p class="sub">Your attendance, all in one place. Keep showing up.</p>
+    </div>
+
+    <form method="get" action="{{ url_for('student_attendance') }}">
+      <select class="inp" name="month" style="width:200px" data-autosubmit aria-label="Select month">
+        {% for m in months %}
+          <option value="{{ m.value }}" {{ 'selected' if m.value == month }}>{{ m.label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <div class="grid2" style="grid-template-columns:2fr 1fr;align-items:start">
+    {# Monthly attendance calendar #}
+    <section class="card cal" aria-label="{{ month_label }} calendar">
+      <h3 style="font-size:20px;margin-bottom:16px">{{ month_label }}</h3>
+      <div class="cg">
+        {% for day_name in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+          <div class="dn">{{ day_name }}</div>
+        {% endfor %}
+
+        {% for cell in cells %}
+          {% if cell is none %}
+            <div class="d x" aria-hidden="true"></div>
+          {% else %}
+            <div class="d">
+              {{ cell.day }}
+              {% if cell.status %}
+                <i
+                  class="{{ 'pr' if cell.status == 'present' else 'lt' if cell.status == 'late' else 'ab' }}"
+                  title="{{ cell.status|capitalize }}"
+                  aria-label="{{ cell.status|capitalize }}"
+                ></i>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="lg">
+        <span><i class="pr" aria-hidden="true"></i>Present</span>
+        <span><i class="lt" aria-hidden="true"></i>Late</span>
+        <span><i class="ab" aria-hidden="true"></i>Absent</span>
+      </div>
+    </section>
+
+    {# Monthly summary and attendance threshold status #}
+    <div style="display:grid;gap:24px">
+      <section class="card" style="padding:25px">
+        <h3 style="font-size:18px;margin-bottom:16px">This month at a glance</h3>
+        <div class="big">{{ summary.pct }}%</div>
+        <div class="bar">
+          <div style="width:{{ summary.pct }}%"></div>
+        </div>
+        <p class="sub" style="margin-bottom:12px">
+          {{ summary.attended }} of {{ summary.total }} class days attended
+        </p>
+        <div class="sm"><span>Days Present</span><b>{{ summary.present }}</b></div>
+        <div class="sm"><span>Days Absent</span><b>{{ summary.absent }}</b></div>
+        <div class="sm"><span>Late Arrivals</span><b>{{ summary.late }}</b></div>
+      </section>
+
+      {% if summary.total == 0 %}
+        <div class="card" style="padding:20px;display:flex;gap:12px;color:var(--mu)">
+          {{ icon('clock') }}
+          <div>
+            <b style="color:var(--tx)">No classes recorded</b>
+            <p class="sub">Attendance logs for {{ month_label }} will appear once sessions are recorded.</p>
+          </div>
+        </div>
+      {% elif summary.pct >= requirement %}
+        <div class="card" style="padding:20px;display:flex;gap:12px;color:var(--ok)">
+          {{ icon('shield') }}
+          <div>
+            <b style="color:var(--tx)">You’re on track!</b>
+            <p class="sub">
+              You’re above the {{ requirement }}% attendance requirement. Late arrivals count as present.
+            </p>
+          </div>
+        </div>
+      {% else %}
+        <div class="card" style="padding:20px;display:flex;gap:12px;color:var(--er)">
+          {{ icon('shield') }}
+          <div>
+            <b style="color:var(--tx)">Below {{ requirement }}% requirement</b>
+            <p class="sub">
+              Your attendance is currently below {{ requirement }}%. Late arrivals count as present.
+            </p>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <p class="sub" style="text-align:center">
+    Attendance is marked automatically after face and blink verification.
+  </p>
+{% endblock %}

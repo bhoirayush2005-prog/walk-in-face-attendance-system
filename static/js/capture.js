@@ -37,6 +37,7 @@ document.querySelectorAll('.capture').forEach(root => {
   let thumbs = [];
   let cam = null;
   let busy = false;
+  let starting = false;
 
   // Messages returned for failed or invalid face captures.
   const MSG = {
@@ -150,9 +151,14 @@ document.querySelectorAll('.capture').forEach(root => {
 
   // Start or reuse the component's camera.
   root.ftStart = async () => {
-    if (cam) return;
-    cam = await FT.camera(q('[data-cam]'));
-    paint();
+    if (cam || starting) return;
+    starting = true;
+    try {
+      cam = await FT.camera(q('[data-cam]'));
+    } finally {
+      starting = false;
+      paint();
+    }
   };
 
   // Stop the camera and clear the local camera reference.
