@@ -322,3 +322,43 @@ def admin_reports_download(format):
 
     return 'Backend: return the .xlsx/.pdf file here', 501
 
+# -------------------- LIVE ATTENDANCE SESSION --------------------
+
+# Display the live attendance page
+@app.route('/admin/live')
+def admin_live():
+
+    session = None
+
+    if LIVE['on']:
+        session = dict(
+            division='MCA-A',
+            date='27 Nov 2026',
+            started='09:00 AM'
+        )
+
+    return render_template(
+        'admin/live.html',
+        live_session=session,
+        checkins=LOGS[:4],
+        stats=STATS
+    )
+
+# Start live attendance
+@app.route('/admin/live/start', methods=['POST'])
+def admin_live_start():
+
+    LIVE['on'] = True
+
+    return redirect(url_for('admin_live'))
+
+# Stop live attendance
+@app.route('/admin/live/stop', methods=['POST'])
+def admin_live_stop():
+
+    LIVE['on'] = False
+
+    flash('Session ended.', 'success')
+
+    return redirect(url_for('admin_dashboard'))
+
