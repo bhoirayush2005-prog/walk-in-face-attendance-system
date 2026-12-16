@@ -1,0 +1,78 @@
+{% extends 'base_auth.html' %}
+{% from '_macros.html' import csrf %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block card %}
+  {# role: 'student' | 'admin'. Failed login: flash('...', 'error') + re-render (shows "Invalid credentials" banner) #}
+  <!-- Sign-in role selection -->
+  <nav class="tabs" aria-label="Sign in as">
+    <a
+      class="{{ 'on' if role == 'student' }}"
+      href="{{ url_for('login', role='student') }}"
+      {{ 'aria-current=page' if role == 'student' }}
+    >Student</a>
+    <a
+      class="{{ 'on' if role == 'admin' }}"
+      href="{{ url_for('login', role='admin') }}"
+      {{ 'aria-current=page' if role == 'admin' }}
+    >Admin</a>
+  </nav>
+
+  <!-- Sign-in heading -->
+  <h1>Welcome back</h1>
+  <p class="sub" style="font-size:15px;margin:4px 0 28px">Sign in to continue</p>
+
+  <!-- Credentials form -->
+  <form method="post" action="{{ url_for('login') }}" novalidate>
+    {{ csrf() }}
+    <input type="hidden" name="role" value="{{ role }}">
+
+    <div class="fld">
+      <label for="identifier">{{ 'Username' if role == 'admin' else 'Email' }}</label>
+      <input
+        class="inp"
+        id="identifier"
+        name="identifier"
+        type="{{ 'text' if role == 'admin' else 'email' }}"
+        autocomplete="username"
+        placeholder="{{ 'admin' if role == 'admin' else 'you@imcc.edu.in' }}"
+        value="{{ identifier or '' }}"
+        required
+        autofocus
+      >
+    </div>
+
+    <div class="fld">
+      <label for="password">Password</label>
+      <div class="pw">
+        <input
+          class="inp"
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+          required
+        >
+        <button type="button" data-toggle-pw="#password" aria-label="Show or hide password">
+          {{ icon('eye') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="opts">
+      <label><input type="checkbox" name="remember"> Remember me</label>
+      <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+    </div>
+    <button class="btn p full" data-loading="Signing in…">Sign In</button>
+  </form>
+
+  <!-- Student registration guidance -->
+  {% if role == 'student' %}
+    <p class="sub" style="margin-top:24px;font-size:12px">
+      New student? Ask your administrator to register your face.
+    </p>
+  {% endif %}
+{% endblock %}
