@@ -1,14 +1,68 @@
-{% extends 'base.html' %}{% from '_icons.html' import icon %}
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
 {% block body %}
-<div class="shell">
- <aside class="sb"><div class="logo"><div class="mark">{{ icon('scan', 24) }}</div>FaceTrack</div><div class="cap">ADMIN WORKSPACE</div>
-  <nav class="nav" aria-label="Main">
-   {% for key, ep, ico, label in [('dashboard','admin_dashboard','grid','Dashboard'),('register','admin_register','plus','Register New Person'),('users','admin_users','users','Users'),('reports','admin_reports','chart','Reports'),('live','admin_live','scan','Live Attendance')] %}
-   <a href="{{ url_for(ep) }}" class="{{ 'on' if active == key }}" {{ 'aria-current=page' if active == key }}>{{ icon(ico) }}{{ label }}</a>{% endfor %}
-  </nav>
-  <div class="live">{{ icon('shield') }}<div><b>Liveness enabled</b><small>Blink. Verify. Mark.</small></div></div>
-  <nav class="nav"><a href="{{ url_for('logout') }}">{{ icon('logout') }}Logout</a></nav></aside>
- <div><header class="top">MES IMCC<span class="sp"></span><small>Academic year {{ academic_year|default('2026–27') }}</small><div class="av" aria-hidden="true"></div><div>{{ session_user.name|default('Administrator') }}<br><small>Admin</small></div></header>
-  <main class="main" id="content">{% include '_flash.html' %}{% block content %}{% endblock %}</main></div>
-</div>
+  <div class="shell">
+    <!-- Administrator sidebar -->
+    <aside class="sb">
+      <div class="logo">
+        <div class="mark">{{ icon('scan', 24) }}</div>
+        FaceTrack
+      </div>
+      <div class="cap">ADMIN WORKSPACE</div>
+
+      <!-- Primary admin navigation -->
+      <nav class="nav" aria-label="Main">
+        {% for key, ep, ico, label in [
+          ('dashboard','admin_dashboard','grid','Dashboard'),
+          ('register','admin_register','plus','Register New Person'),
+          ('users','admin_users','users','Users'),
+          ('reports','admin_reports','chart','Reports'),
+          ('live','admin_live','scan','Live Attendance')
+        ] %}
+          <a href="{{ url_for(ep) }}"
+             class="{{ 'on' if active == key }}"
+             {{ 'aria-current=page' if active == key }}>
+            {{ icon(ico) }}{{ label }}
+          </a>
+        {% endfor %}
+      </nav>
+
+      <!-- Liveness status -->
+      <div class="live">
+        {{ icon('shield') }}
+        <div>
+          <b>Liveness enabled</b>
+          <small>Blink. Verify. Mark.</small>
+        </div>
+      </div>
+
+      <!-- Account actions -->
+      <nav class="nav">
+        <a href="{{ url_for('logout') }}">
+          {{ icon('logout') }}Logout
+        </a>
+      </nav>
+    </aside>
+
+    <div>
+      <!-- Administrator header -->
+      <header class="top">
+        MES IMCC
+        <span class="sp"></span>
+        <small>Academic year {{ academic_year|default('2026–27') }}</small>
+        <div class="av" aria-hidden="true"></div>
+        <div>
+          {{ session_user.name|default('Administrator') }}<br>
+          <small>Admin</small>
+        </div>
+      </header>
+
+      <!-- Page content -->
+      <main class="main" id="content">
+        {% include '_flash.html' %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
 {% endblock %}
