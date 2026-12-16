@@ -1,0 +1,108 @@
+{% extends 'base_admin.html' %}
+{% from '_macros.html' import empty, initials %}
+{% from '_icons.html' import icon %}
+
+{% set active = 'users' %}
+{% block title %}Users{% endblock %}
+
+{% block content %}
+    {# vars: users[{id,name,email,roll_no,division,samples,is_active}], total, page, pages, q, division, divisions #}
+    <div>
+        <h1>Users</h1>
+        <p class="sub">Manage registered students and their face profiles.</p>
+    </div>
+
+    <form class="tool" method="get" role="search">
+        <input class="inp" name="q" value="{{ q or '' }}" placeholder="Search by name, roll no. or email"
+            aria-label="Search students">
+        <select class="inp" name="division" style="width:208px" data-autosubmit aria-label="Division">
+            <option value="">All divisions</option>
+            {% for d in divisions %}
+                <option {{ 'selected' if d == division }}>{{ d }}</option>
+            {% endfor %}
+        </select>
+        <a class="btn p" href="{{ url_for('admin_register') }}">Register New Person</a>
+    </form>
+
+    <div class="card">
+        <div class="th">
+            <h3>All students <span style="margin-left:8px">{{ total }} registered</span></h3>
+        </div>
+
+        {% if users %}
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Roll No.</th>
+                            <th>Division</th>
+                            <th>Face Samples</th>
+                            <th>Status</th>
+                            <th><span class="skip">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                            <tr>
+                                <td>
+                                    <div class="who">
+                                        <div class="ini">{{ initials(u.name) }}</div>
+                                        <div>
+                                            <b style="font-weight:500">{{ u.name }}</b>
+                                            <small>{{ u.email }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ u.roll_no }}</td>
+                                <td>{{ u.division }}</td>
+                                <td>
+                                    {% if u.samples >= 5 %}
+                                        {{ u.samples }} / 5 verified
+                                    {% else %}
+                                        <span class="pill late">{{ u.samples }} / 5 – re-capture</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if u.is_active %}
+                                        <span class="pill">● Active</span>
+                                    {% else %}
+                                        <span class="pill off">● Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('admin_user_detail', user_id=u.id) }}">View</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <nav class="pag" aria-label="Pages">
+                <span style="margin-right:auto">Showing page {{ page }} of {{ pages }}</span>
+                {% if page > 1 %}
+                    <a href="{{ url_for('admin_users', page=page-1, q=q, division=division) }}"
+                        aria-label="Previous">←</a>
+                {% endif %}
+                {% for n in range(1, pages + 1) %}
+                    {% if n == page %}
+                        <span class="cur" aria-current="page">{{ n }}</span>
+                    {% elif n <= 3 or n > pages - 1 or (n - page)|abs <= 1 %}
+                        <a href="{{ url_for('admin_users', page=n, q=q, division=division) }}">{{ n }}</a>
+                    {% elif n == 4 %}
+                        <span>…</span>
+                    {% endif %}
+                {% endfor %}
+                {% if page < pages %}
+                    <a href="{{ url_for('admin_users', page=page+1, q=q, division=division) }}"
+                        aria-label="Next">→</a>
+                {% endif %}
+            </nav>
+        {% else %}
+            {% call empty('users', 'No students found', 'Try a different search or register a new student.') %}
+                <a class="btn p" href="{{ url_for('admin_register') }}">Register New Person</a>
+            {% endcall %}
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends 'base_admin.html' %}
+{% from '_macros.html' import csrf, empty %}
+{% from '_icons.html' import icon %}
+
+{% set active = 'live' %}
+{% block title %}Live Attendance{% endblock %}
+
+{% block content %}
+{# vars: live_session{division,date,started} or None; checkins[{name,time,status}], stats{present,late} #}
+
+{# Live attendance header #}
+<div>
+    <h1>Live Attendance</h1>
+    <p class="sub">Walk in. Blink to verify. Attendance marked.</p>
+</div>
+
+{% if not live_session %}
+    {# No active session #}
+    <div class="card">
+        {% call empty('scan', 'No live session running', 'Start a session to turn on the camera and mark attendance automatically.') %}
+            <form method="post" action="{{ url_for('admin_live_start') }}">
+                {{ csrf() }}
+                <button class="btn p" data-loading="Starting…">Start Live Attendance</button>
+            </form>
+        {% endcall %}
+    </div>
+{% else %}
+    {# Active session controls #}
+    <div class="card row" style="padding:12px 24px">
+        {{ icon('shield', 24) }}
+        <div>
+            <b style="font-size:16px">Session active · {{ live_session.division }}</b>
+            <p class="sub" style="font-size:12px">
+                {{ live_session.date }} • Started {{ live_session.started }} • Blink verification required
+            </p>
+        </div>
+        <form method="post" action="{{ url_for('admin_live_stop') }}">
+            {{ csrf() }}
+            <button class="btn danger" data-loading="Ending…">End session</button>
+        </form>
+    </div>
+
+    {# Live camera and check-in panel #}
+    <div class="lw" id="live" data-url="{{ url_for('process_frame') }}">
+        {# Camera verification #}
+        <div class="card" style="overflow:hidden">
+            <div class="cam" data-cam style="border-radius:0">
+                <div class="badge">
+                    <span class="dot"></span>
+                    Camera active
+                </div>
+                <div class="match hide" id="mt">
+                    <span id="ml"></span>
+                </div>
+                <span class="nocam">Starting camera…</span>
+            </div>
+
+            <div class="row" style="gap:16px;padding:20px 24px" aria-live="polite">
+                {{ icon('shield', 28) }}
+                <div>
+                    <b id="vs" style="font-size:17px">Waiting for a face…</b>
+                    <p class="sub" id="vd">Look at the camera and blink once.</p>
+                </div>
+            </div>
+        </div>
+
+        {# Latest check-ins #}
+        <div class="card">
+            <div class="th">
+                <h3>Latest check-ins</h3>
+            </div>
+            <p class="sub" style="padding:0 24px 8px" id="cnt">
+                {{ stats.present }} present today · {{ stats.late }} late arrivals
+            </p>
+
+            <div id="chk">
+                {% for c in checkins %}
+                    <div class="lc">
+                        <div class="ini">
+                            {{ (c.name.split()|map('first')|join(''))[:2]|upper }}
+                        </div>
+                        <div>
+                            <b style="font-weight:500">{{ c.name }}</b>
+                            <small>{{ c.time }} · {{ 'Late' if c.status == 'late' else 'Present' }}</small>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if not checkins %}
+                <div id="chk-empty" class="empty" style="padding:24px">
+                    <p>No check-ins yet. They will appear here.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+    {% if live_session %}
+        <script src="{{ url_for('static', filename='js/live.js') }}"></script>
+    {% endif %}
+{% endblock %}

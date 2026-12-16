@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block body %}
+  <div class="auth">
+    <!-- Authentication page brand panel -->
+    <div class="brand">
+      <div class="logo">
+        <div class="mark">{{ icon('scan', 28) }}</div>
+        FaceTrack
+      </div>
+
+      <div class="eyebrow">WALK-IN FACE ATTENDANCE SYSTEM</div>
+      <h2>
+        Walk in. Get recognised.<br>
+        Attendance marked.
+      </h2>
+
+      <!-- Facial verification preview -->
+      <div class="demo" aria-hidden="true">
+        <i class="h"></i>
+        <i class="s"></i>
+        <i class="f"></i>
+        <span class="l">✓ Liveness verified</span>
+      </div>
+
+      <!-- System features -->
+      <div class="feat">
+        <span>{{ icon('scan') }}</span>
+        Live face recognition
+      </div>
+      <div class="feat">
+        <span>{{ icon('shield') }}</span>
+        Anti-proxy blink detection
+      </div>
+      <div class="feat">
+        <span>{{ icon('chart') }}</span>
+        Instant reports (Excel/PDF)
+      </div>
+
+      <div class="foot">WebX Group 22 · MES IMCC · MCA Sem 1</div>
+    </div>
+
+    <!-- Authentication form area -->
+    <main class="side" id="content">
+      <div class="card acard">
+        {% include '_flash.html' %}
+        {% block card %}{% endblock %}
+      </div>
+      <p class="sub" style="margin-top:32px;font-size:12px">
+        Secure access. Real presence.
+      </p>
+    </main>
+  </div>
+{% endblock %}

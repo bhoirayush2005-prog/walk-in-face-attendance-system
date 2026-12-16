@@ -1,0 +1,76 @@
+{% from '_icons.html' import icon %}
+
+{% macro csrf() %}{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}{% endmacro %}
+
+{% macro pill(status) %}<span class="pill {{ 'late' if status == 'late' else '' }}">{{ 'Late' if status == 'late' else 'Present' }}</span>{% endmacro %}
+
+{% macro empty(icon_name, title, text) %}<div class="empty"><div class="c">{{ icon(icon_name, 24) }}</div><h3>{{ title }}</h3><p>{{ text }}</p>{{ caller() if caller }}</div>{% endmacro %}
+
+{% macro field(label, name, value='', type='text', errors=none, required=true, attrs='') %}
+  <div class="fld">
+    <label for="{{ name }}">{{ label }}</label>
+    <input
+      class="inp {{ 'bad' if errors and errors.get(name) }}"
+      id="{{ name }}"
+      name="{{ name }}"
+      type="{{ type }}"
+      value="{{ value or '' }}"
+      {{ 'required' if required }}
+      {{ attrs|safe }}
+    >
+    <p
+      class="err {{ '' if errors and errors.get(name) else 'hide' }}"
+      data-err="{{ name }}"
+    >
+      {{ errors.get(name) if errors else '' }}
+    </p>
+  </div>
+{% endmacro %}
+
+{% macro initials(name) %}{{ (name.split()|map('first')|join(''))[:2]|upper }}{% endmacro %}
+
+{% macro stat(label, value, note, icon_name, tone='') %}<div class="card stat">{{ label }}<br><b>{{ value }}</b><small>{{ note }}</small><span style="color:{{ tone }}">{{ icon(icon_name, 18) }}</span></div>{% endmacro %}
+
+{# 5-pose capture UI; behaviour in static/js/capture.js #}
+{% macro capture_panel(capture_url, poses=['Look straight','Slight left','Slight right','Slight up','Slight down']) %}
+  <div class="capture" data-capture-url="{{ capture_url }}" data-poses='{{ poses|tojson }}'>
+    <div class="grid2" style="grid-template-columns:1.4fr 1fr">
+      <div>
+        <div class="cam" data-cam>
+          <div class="badge"><span class="dot"></span>Camera active</div>
+          <div class="ov"></div>
+          <span class="nocam">Starting camera…</span>
+          <p data-hint>Keep your face inside the guide</p>
+        </div>
+        <button type="button" class="btn p full" data-cap style="margin-top:16px" disabled>
+          {{ icon('camera') }}<span>Capture</span>
+        </button>
+      </div>
+
+      <div class="card samples">
+        <h3>
+          Face Samples (<span data-count>0</span>/{{ poses|length }})
+          <span class="sub" data-pct>0%</span>
+        </h3>
+        <div class="bar"><div data-bar style="width:0"></div></div>
+        <div class="thumbs">
+          {% for p in poses %}
+            <div data-thumb>{{ icon('camera') }}</div>
+          {% endfor %}
+        </div>
+        <div class="poses">
+          {% for p in poses %}
+            <span data-pose>{{ icon('clock', 16) }}{{ p }}</span>
+          {% endfor %}
+        </div>
+        <div class="tip">Ask the student to remove glasses/mask and ensure good lighting.</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap">
+      <button type="button" class="btn" data-retake disabled>Retake</button>
+      <span class="sub" data-summary style="flex:1"></span>
+      {{ caller() if caller }}
+    </div>
+  </div>
+{% endmacro %}
