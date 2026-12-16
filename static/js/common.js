@@ -1,149 +1,217 @@
 /*
- * 5-pose face capture component.
+ * Shared FaceTrack frontend utilities and declarative UI behaviors.
  *
- * Markup:
- * - Rendered from macros.capture_panel().
- *
- * Capture request:
- * - Each capture sends { image, pose } to data-capture-url.
- * - The response contains a status and, on success, a 128-number encoding.
- *
- * Root element API:
- * - ftStart(), ftStop(), ftReset(), and ftEncodings().
- * - Emits the 'capture:change' custom event after state updates.
+ * Exports window.FT:
+ *   FT.icons.cam      SVG markup for camera placeholder
+ *   FT.toast(msg, ms) Show transient status toast
+ *   FT.post(url, obj) POST JSON with CSRF header and auth handling
+ *   FT.camera(box)    Start webcam stream inside a .cam container
  */
+(() => {
+  const FT = {
+    icons: {
+      cam: '<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    },
 
-document.querySelectorAll('.capture').forEach(root => {
+    toast(msg, ms = 3200) {
+      document.querySelector('.toast')?.remove();
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.textContent = msg;
+      document.body.appendChild(el);
+      clearTimeout(FT._toastTimer);
+      FT._toastTimer = setTimeout(() => el.remove(), ms);
+    },
 
-  // Component configuration and DOM helpers.
-  const poses = JSON.parse(root.dataset.poses);
-  const url = root.dataset.captureUrl;
-  const q = selector => root.querySelector(selector);
-  const qa = selector => root.querySelectorAll(selector);
+    async post(url, data) {
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+      const headers = { 'Content-Type': 'application/json' };
+      if (csrf) headers['X-CSRFToken'] = csrf;
 
-  // Capture state.
-  let enc = [];
-  let thumbs = [];
-  let cam = null;
-  let busy = false;
+      const res = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers,
+        body: JSON.stringify(data),
+      });
 
-  // User-facing messages for capture API responses.
-  const MSG = {
-    no_face: 'No face detected. Move closer and face the camera.',
-    multiple_faces: 'More than one face in view. Only the student should be in frame.',
-    error: 'Capture failed. Please try again.'
+      if (res.status === 401 || res.status === 403 || (res.redirected && res.url.includes('/login'))) {
+        FT.toast('Session expired. Please sign in again.');
+        setTimeout(() => { location.href = '/login'; }, 800);
+        throw new Error('auth');
+      }
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      return res.json();
+    },
+
+    async camera(box) {
+      if (!box) return null;
+      const msgEl = box.querySelector('.nocam');
+      const badge = box.querySelector('.badge');
+
+      const showError = text => {
+        box.classList.add('nocamera');
+        badge?.classList.add('hide');
+        if (msgEl) {
+          msgEl.classList.remove('hide');
+          msgEl.textContent = text;
+        }
+      };
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showError('Camera unavailable in this browser or requires HTTPS.');
+        return null;
+      }
+
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+          audio: false,
+        });
+      } catch (err) {
+        const name = err?.name || '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          showError('Camera permission denied. Allow camera access in your browser and reload.');
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          showError('No camera detected. Connect a webcam and reload.');
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+          showError('Camera is in use by another app. Close it and reload.');
+        } else {
+          showError('Could not start camera. Check browser permissions and reload.');
+        }
+        return null;
+      }
+
+      box.querySelector('video')?.remove();
+      box.classList.remove('nocamera');
+      badge?.classList.remove('hide');
+      msgEl?.classList.add('hide');
+
+      const video = document.createElement('video');
+      video.autoplay = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      box.prepend(video);
+
+      await new Promise(resolve => {
+        if (video.readyState >= 2) return resolve();
+        video.addEventListener('loadeddata', resolve, { once: true });
+        setTimeout(resolve, 1500);
+      });
+      video.play().catch(() => {});
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      return {
+        snap(w = 640, h = 480, quality = 0.85) {
+          if (!stream || video.readyState < 2 || !video.videoWidth) return null;
+          canvas.width = w;
+          canvas.height = h;
+
+          // Center-crop source video to match target aspect ratio without stretching.
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const targetRatio = w / h;
+          const srcRatio = vw / vh;
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (srcRatio > targetRatio) {
+            sw = vh * targetRatio;
+            sx = (vw - sw) / 2;
+          } else if (srcRatio < targetRatio) {
+            sh = vw / targetRatio;
+            sy = (vh - sh) / 2;
+          }
+
+          ctx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+          return canvas.toDataURL('image/jpeg', quality);
+        },
+
+        stop() {
+          stream?.getTracks().forEach(t => t.stop());
+          stream = null;
+          video.remove();
+          badge?.classList.add('hide');
+          if (msgEl) {
+            msgEl.classList.remove('hide');
+            msgEl.textContent = 'Starting camera…';
+          }
+        },
+      };
+    },
   };
 
-  // Update the progress UI and notify listeners of the latest state.
-  function paint() {
-    const n = enc.length;
-    const done = n >= poses.length;
+  window.FT = FT;
 
-    q('[data-count]').textContent = n;
-    q('[data-pct]').textContent = Math.round(n / poses.length * 100) + '%';
-    q('[data-bar]').style.width = n / poses.length * 100 + '%';
-
-    qa('[data-thumb]').forEach((t, i) => {
-      t.className = thumbs[i] ? 'ok' : '';
-      t.innerHTML = thumbs[i]
-        ? `<img alt="Sample ${i + 1}" src="${thumbs[i]}">`
-        : FT.icons.cam;
-    });
-
-    qa('[data-pose]').forEach((p, i) => p.classList.toggle('d', i < n));
-
-    const b = q('[data-cap]');
-    b.disabled = done || busy || !cam;
-    b.querySelector('span').textContent = busy
-      ? 'Checking…'
-      : done
-        ? 'All samples captured'
-        : 'Capture: ' + poses[n];
-
-    q('[data-retake]').disabled = !n || busy;
-    q('[data-hint]').textContent = done
-      ? 'All samples captured'
-      : 'Keep your face inside the guide';
-    q('[data-summary]').textContent = done
-      ? `${n} of ${poses.length} samples ready. You can now continue.`
-      : `Capture all ${poses.length} poses to continue.`;
-
-    root.dispatchEvent(new CustomEvent('capture:change', {
-      bubbles: true,
-      detail: {
-        count: n,
-        total: poses.length,
-        encodings: enc
-      }
-    }));
-  }
-
-  // Capture the current frame and submit it for face encoding.
-  q('[data-cap]').onclick = async () => {
-    if (!cam || busy) return;
-
-    const img = cam.snap(640, 480);
-    const th = cam.snap(144, 168, .7);
-
-    if (!img) {
-      FT.toast('Camera is still starting. Try again in a second.');
+  // Show/hide password toggle buttons.
+  document.addEventListener('click', e => {
+    const toggle = e.target.closest('[data-toggle-pw]');
+    if (toggle) {
+      const inp = document.querySelector(toggle.dataset.togglePw);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(show));
       return;
     }
 
-    busy = true;
-    paint();
-
-    try {
-      const r = await FT.post(url, {
-        image: img,
-        pose: poses[enc.length]
-      });
-
-      if (r.status === 'ok') {
-        enc.push(r.encoding);
-        thumbs.push(th);
-      } else {
-        FT.toast(MSG[r.status] || MSG.error);
-      }
-    } catch (e) {
-      if (e.message !== 'auth') {
-        FT.toast('Could not reach the server. Check your connection and retry.');
-      }
+    // Open native <dialog> modals.
+    const opener = e.target.closest('[data-open-dialog]');
+    if (opener) {
+      document.querySelector(opener.dataset.openDialog)?.showModal?.();
+      return;
     }
 
-    busy = false;
-    paint();
-  };
+    // Close native <dialog> modals via button or backdrop click.
+    const closer = e.target.closest('[data-close-dialog]');
+    if (closer) {
+      closer.closest('dialog')?.close?.();
+      return;
+    }
 
-  // Remove the most recently captured pose.
-  q('[data-retake]').onclick = () => {
-    enc.pop();
-    thumbs.pop();
-    paint();
-  };
+    if (e.target instanceof HTMLDialogElement) {
+      e.target.close();
+    }
+  });
 
-  // Public root-element controls for camera and capture state.
-  root.ftStart = async () => {
-    if (cam) return;
-    cam = await FT.camera(q('[data-cam]'));
-    paint();
-  };
+  // Auto-submit selects/inputs marked with data-autosubmit.
+  document.addEventListener('change', e => {
+    const el = e.target.closest('[data-autosubmit]');
+    if (el?.form) el.form.submit();
+  });
 
-  root.ftStop = () => {
-    cam?.stop();
-    cam = null;
-    paint();
-  };
+  // Show loading label on form submission and restore on bfcache navigation.
+  document.addEventListener('submit', e => {
+    const btn = e.submitter?.matches?.('[data-loading]')
+      ? e.submitter
+      : e.target.querySelector('[data-loading]');
+    if (!btn) return;
+    if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+    btn.textContent = btn.dataset.loading;
+    setTimeout(() => { btn.disabled = true; }, 0);
+  });
 
-  root.ftReset = () => {
-    enc = [];
-    thumbs = [];
-    paint();
-  };
+  addEventListener('pageshow', () => {
+    document.querySelectorAll('[data-loading]').forEach(btn => {
+      if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+      btn.disabled = false;
+    });
+  });
 
-  root.ftEncodings = () => enc;
-
-  // Initialize the UI and stop the camera when leaving the page.
-  paint();
-  addEventListener('pagehide', () => cam?.stop());
-});
+  // Auto-dismiss success flash messages.
+  document.querySelectorAll('[data-autohide]').forEach(el => {
+    setTimeout(() => {
+      el.style.transition = 'opacity .3s';
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 300);
+    }, 4000);
+  });
+})();

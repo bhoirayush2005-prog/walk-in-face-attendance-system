@@ -1,0 +1,26 @@
+{% extends 'base_auth.html' %}
+{% from '_macros.html' import csrf, field %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Forgot password{% endblock %}
+
+{% block card %}
+  <!-- Password reset heading -->
+  <div class="mark" style="width:48px;height:48px;margin-bottom:24px">
+    {{ icon('shield', 24) }}
+  </div>
+  <h1>Forgot password?</h1>
+  <p class="sub" style="margin:8px 0 24px">No worries. We’ll help you get back in.</p>
+
+  <!-- Password reset request form -->
+  <form method="post" action="{{ url_for('forgot_password') }}">
+    {{ csrf() }}
+    {{ field('Email', 'email', email, 'email', errors, attrs='autocomplete="email" autofocus') }}
+    <button class="btn p full" data-loading="Sending…">Send Reset Link</button>
+  </form>
+
+  <!-- Return to sign-in -->
+  <p style="text-align:center;margin-top:24px">
+    <a href="{{ url_for('login') }}">← Back to login</a>
+  </p>
+{% endblock %}

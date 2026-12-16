@@ -8,8 +8,8 @@
  <div><label for="div">Division</label><select class="inp" id="div" name="division"><option value="">All</option>{% for d in divisions %}<option {{ 'selected' if d == division }}>{{ d }}</option>{% endfor %}</select></div><button class="btn p">Apply filters</button></form>
 {# Export actions and matching records #}
 <div class="card"><div class="th"><h3>{{ total }} records</h3><span style="display:flex;gap:8px;flex-wrap:wrap">
- <a class="btn" href="{{ url_for('admin_reports_download', format='xlsx', **{'from': date_from, 'to': date_to, 'division': division}) }}">{{ icon('chart') }}Download Excel</a>
- <a class="btn" href="{{ url_for('admin_reports_download', format='pdf', **{'from': date_from, 'to': date_to, 'division': division}) }}">Download PDF</a></span></div>
+ <a class="btn" href="{{ url_for('admin_reports_download', format='xlsx', **{'from': date_from, 'to': date_to, 'division': division or None}) }}">{{ icon('chart') }}Download Excel</a>
+ <a class="btn" href="{{ url_for('admin_reports_download', format='pdf', **{'from': date_from, 'to': date_to, 'division': division or None}) }}">Download PDF</a></span></div>
 {# Attendance table or empty state #}
 {% if rows %}<div class="tw"><table><thead><tr><th>Name</th><th>Roll No</th><th>Division</th><th>Date</th><th>Time In</th><th>Status</th></tr></thead><tbody>
 {% for r in rows %}<tr><td style="font-weight:500">{{ r.name }}</td><td>{{ r.roll_no }}</td><td>{{ r.division }}</td><td>{{ r.date }}</td><td style="color:var(--mu)">{{ r.time }}</td><td>{{ pill(r.status) }}</td></tr>{% endfor %}</tbody></table></div>

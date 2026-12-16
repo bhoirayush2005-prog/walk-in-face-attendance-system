@@ -101,8 +101,8 @@ def login():
 
     if request.method == 'POST':
 
-        identifier = request.form['identifier']
-        password = request.form['password']
+        identifier = request.form.get('identifier', '').strip()
+        password = request.form.get('password', '')
 
         if not identifier or password in ('', 'wrong'):
 
@@ -136,9 +136,16 @@ def logout():
 def forgot_password():
 
     if request.method == 'POST':
+        email = request.form.get('email', '').strip()
+        if not email:
+            return render_template(
+                'auth/forgot.html',
+                email=email,
+                errors={'email': 'Please enter your email address.'}
+            )
         return render_template(
             'auth/reset_sent.html',
-            email=request.form['email']
+            email=email
         )
 
     return render_template('auth/forgot.html')
@@ -154,6 +161,17 @@ def reset_password(token):
         )
 
     if request.method == 'POST':
+        password = request.form.get('password', '')
+        confirm_password = request.form.get('confirm_password', '')
+        errors = {}
+
+        if len(password) < 6:
+            errors['password'] = 'Use at least 6 characters.'
+        if password != confirm_password:
+            errors['confirm_password'] = 'Passwords do not match.'
+
+        if errors:
+            return render_template('auth/reset_password.html', errors=errors)
 
         flash('Password updated. Please sign in.', 'success')
 
@@ -181,10 +199,11 @@ def admin_register():
 
     if request.method == 'POST':
 
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
+        roll_no = (data.get('roll_no') or '').strip()
 
         # Check whether the roll number already exists
-        if data['roll_no'].upper() == 'MCA001':
+        if roll_no.upper() == 'MCA001':
 
             return jsonify(
                 status='error',
@@ -196,10 +215,10 @@ def admin_register():
         return jsonify(
             status='ok',
             user=dict(
-                name=data['name'],
-                roll_no=data['roll_no'],
-                division=data['division'],
-                email=data['email']
+                name=(data.get('name') or '').strip(),
+                roll_no=roll_no,
+                division=data.get('division') or DIVISIONS[0],
+                email=(data.get('email') or '').strip()
             )
         )
 
@@ -229,25 +248,34 @@ def admin_save_encoding():
 @app.route('/admin/users')
 def admin_users():
 
-    query = request.args.get('q', '').lower()
+    raw_query = request.args.get('q', '').strip()
+    query = raw_query.lower()
+    division = request.args.get('division', '').strip()
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+    except ValueError:
+        page = 1
 
     users = [
         user for user in USERS
-        if query in (
+        if (not query or query in (
             user['name'] +
             user['roll_no'] +
             user['email']
-        ).lower()
+        ).lower())
+        and (not division or user['division'] == division)
     ]
+
+    filtered = bool(query or division)
 
     return render_template(
         'admin/users.html',
         users=users,
-        total=120 if not query else len(users),
-        page=int(request.args.get('page', 1)),
-        pages=24 if not query else 1,
-        q=query,
-        division=request.args.get('division'),
+        total=len(users) if filtered else 120,
+        page=1 if filtered else page,
+        pages=1 if filtered else 24,
+        q=raw_query,
+        division=division,
         divisions=DIVISIONS
     )
 
@@ -306,13 +334,22 @@ def admin_user_toggle(user_id):
 @app.route('/admin/reports')
 def admin_reports():
 
+    date_from = request.args.get('from', '2026-11-01')
+    date_to = request.args.get('to', '2026-11-27')
+    division = request.args.get('division', '').strip()
+
+    rows = [
+        row for row in LOGS
+        if not division or row['division'] == division
+    ]
+
     return render_template(
         'admin/reports.html',
-        rows=LOGS,
-        total=len(LOGS),
-        date_from='2026-11-01',
-        date_to='2026-11-27',
-        division=request.args.get('division'),
+        rows=rows,
+        total=len(rows),
+        date_from=date_from,
+        date_to=date_to,
+        division=division,
         divisions=DIVISIONS
     )
 
@@ -413,7 +450,13 @@ def student_attendance():
 
     # Get selected month and year
     year_month = request.args.get('month', '2026-11')
-    year, month = map(int, year_month.split('-'))
+    try:
+        year, month = map(int, year_month.split('-'))
+        if not (1 <= month <= 12):
+            raise ValueError
+    except ValueError:
+        year_month = '2026-11'
+        year, month = 2026, 11
 
     first_day, total_days = calendar.monthrange(year, month)
 
@@ -499,3 +542,31 @@ def student_attendance():
         summary=summary,
         requirement=75
     )
+
+
+# -------------------- ERROR PAGES --------------------
+
+@app.errorhandler(404)
+def page_not_found(_err):
+    return render_template(
+        'errors/error.html',
+        code=404,
+        title='Page not found',
+        message='The page you are looking for does not exist or has been moved.',
+        home_url=url_for('index')
+    ), 404
+
+
+@app.errorhandler(500)
+def server_error(_err):
+    return render_template(
+        'errors/error.html',
+        code=500,
+        title='Something went wrong',
+        message='An unexpected error occurred. Please try again.',
+        home_url=url_for('index')
+    ), 500
+
+
+if __name__ == '__main__':
+    app.run(debug=True)

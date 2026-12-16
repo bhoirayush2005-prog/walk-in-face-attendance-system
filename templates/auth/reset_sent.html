@@ -1,0 +1,21 @@
+{% extends 'base_auth.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Check your inbox{% endblock %}
+
+{% block card %}
+  <!-- Password reset confirmation -->
+  <div class="mark" style="width:48px;height:48px;margin-bottom:24px;background:var(--okb);color:var(--ok)">
+    {{ icon('check', 24) }}
+  </div>
+  <h1>Check your inbox</h1>
+  <p class="sub" style="margin:8px 0 20px">A reset link is on its way to your email.</p>
+
+  <!-- Account-independent delivery notice -->
+  <div class="alert ok">
+    If an account exists for <b>{{ email }}</b>, we sent password reset instructions. The link expires in 30 minutes.
+  </div>
+
+  <!-- Return to sign-in -->
+  <a class="btn full" href="{{ url_for('login') }}">Back to login</a>
+{% endblock %}
