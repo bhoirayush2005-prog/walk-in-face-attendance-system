@@ -1,0 +1,47 @@
+{% extends 'base_admin.html' %}{% from '_macros.html' import csrf, field, pill, capture_panel, initials, empty %}{% from '_icons.html' import icon %}
+{% set active = 'users' %}{% block title %}{{ u.name }}{% endblock %}
+{% block content %}
+{# vars: u{id,name,email,roll_no,division,samples,is_active,registered_at}, logs[{date,time,status}], divisions, errors #}
+{# User heading and account status #}
+<div class="th" style="padding:0"><div><p class="sub"><a href="{{ url_for('admin_users') }}">← Users</a></p><h1>{{ u.name }}</h1></div>
+ {% if u.is_active %}<span class="pill">● Active</span>{% else %}<span class="pill off">● Inactive</span>{% endif %}</div>
+
+{# Editable details and profile summary #}
+<div class="grid2" style="grid-template-columns:1.3fr 1fr;align-items:start">
+ <section class="card form"><h3 style="font-size:18px;margin-bottom:20px">Edit details</h3>
+  <form method="post" action="{{ url_for('admin_user_edit', user_id=u.id) }}">{{ csrf() }}
+   {{ field('Full Name', 'name', u.name, errors=errors) }}{{ field('Roll No.', 'roll_no', u.roll_no, errors=errors) }}{{ field('Email', 'email', u.email, 'email', errors) }}
+   <div class="fld"><label for="division">Division/Department</label><select class="inp" id="division" name="division">{% for d in divisions %}<option {{ 'selected' if d == u.division }}>{{ d }}</option>{% endfor %}</select></div>
+   <div class="acts"><button class="btn p" data-loading="Saving…">Save changes</button></div></form></section>
+ <section class="card form"><h3 style="font-size:18px;margin-bottom:16px">Profile</h3>
+  <dl class="kv"><dt>Registered</dt><dd>{{ u.registered_at }}</dd><dt>Face samples</dt><dd>{{ u.samples }} / 5</dd><dt>Attendance</dt><dd>{{ logs|length }} recent check-ins</dd></dl>
+  <hr style="border:0;border-top:1px solid var(--bd);margin:20px 0">
+  {% if u.is_active %}<p class="sub" style="margin-bottom:12px">Deactivating stops the camera recognising this student. Their attendance history is kept.</p><button class="btn danger" data-open-dialog="#toggle-dlg">Deactivate student</button>
+  {% else %}<p class="sub" style="margin-bottom:12px">This student is inactive and will not be recognised at the camera.</p><button class="btn p" data-open-dialog="#toggle-dlg">Reactivate student</button>{% endif %}</section>
+</div>
+
+{# Face recapture controls #}
+<section class="card form" id="recapture"><div class="th" style="padding:0 0 16px"><div><h3 style="font-size:18px">Re-capture face</h3><p class="sub">Use when recognition fails (new glasses, beard, poor earlier samples). Replaces the existing face data.</p></div><button class="btn" id="rc-start">{{ icon('camera') }}Start re-capture</button></div>
+ <div id="rc-box" class="hide" data-save-url="{{ url_for('admin_save_encoding') }}" data-user="{{ u.id }}">{% call capture_panel(url_for('admin_capture_face')) %}<button type="button" class="btn" id="rc-cancel">Cancel</button><button type="button" class="btn p" id="rc-save" disabled>Save new face data</button>{% endcall %}</div></section>
+
+{# Recent attendance history #}
+<div class="card"><div class="th"><h3>Recent attendance</h3></div>
+{% if logs %}<div class="tw"><table><thead><tr><th>Date</th><th>Time In</th><th>Status</th></tr></thead><tbody>{% for l in logs %}<tr><td>{{ l.date }}</td><td style="color:var(--mu)">{{ l.time }}</td><td>{{ pill(l.status) }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}{% call empty('clock', 'No attendance yet', 'Check-ins will appear once this student walks in.') %}{% endcall %}{% endif %}</div>
+
+{# Account activation confirmation #}
+<dialog id="toggle-dlg" aria-labelledby="dlg-t"><h3 id="dlg-t">{{ 'Deactivate' if u.is_active else 'Reactivate' }} {{ u.name }}?</h3><p class="sub">{{ 'They will no longer be recognised at the camera. History is preserved and you can reactivate any time.' if u.is_active else 'They will be recognised at the camera again.' }}</p>
+ <form method="post" action="{{ url_for('admin_user_toggle', user_id=u.id) }}">{{ csrf() }}<div class="acts"><button type="button" class="btn" data-close-dialog>Cancel</button><button class="btn {{ 'danger p' if u.is_active else 'p' }}">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button></div></form></dialog>
+{% endblock %}
+{# Face recapture behavior #}
+{% block scripts %}<script src="{{ url_for('static', filename='js/capture.js') }}"></script>
+<script>
+(()=>{const box=document.getElementById('rc-box'),cap=box.querySelector('.capture'),save=document.getElementById('rc-save'),start=document.getElementById('rc-start');
+ start.onclick=()=>{box.classList.remove('hide');start.classList.add('hide');cap.ftReset();cap.ftStart()};
+ document.getElementById('rc-cancel').onclick=()=>{cap.ftStop();box.classList.add('hide');start.classList.remove('hide')};
+ cap.addEventListener('capture:change',e=>save.disabled=e.detail.count<e.detail.total);
+ save.onclick=async()=>{save.disabled=true;save.textContent='Saving…';
+  try{const r=await FT.post(box.dataset.saveUrl,{user_id:+box.dataset.user,encodings:cap.ftEncodings()});
+   if(r.status==='ok'){FT.toast('Face data updated.');setTimeout(()=>location.reload(),900)}else{FT.toast(r.message||'Could not save face data.');save.disabled=false}}
+  catch(e){FT.toast('Could not reach the server. Nothing was saved.');save.disabled=false}save.textContent='Save new face data'};})();
+</script>{% endblock %}
