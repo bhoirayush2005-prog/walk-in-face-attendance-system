@@ -377,3 +377,31 @@ _seq = itertools.cycle([
 ])
 
 _who = itertools.cycle(NAMES)
+
+# Process webcam frames and return simulated attendance results
+@app.route('/attendance/process-frame', methods=['POST'])
+def process_frame():
+
+    status = next(_seq)
+
+    if status in ('marked', 'already_marked'):
+
+        if status == 'marked':
+            name = next(_who)
+        else:
+            name = NAMES[0]
+
+        return jsonify(
+            status=status,
+            name=name,
+            roll_no='MCA001',
+            division='MCA-A',
+            time='09:12 AM',
+            match=99.2,
+            attendance='present',
+            present_count=99,
+            late_count=6
+        )
+
+    return jsonify(status=status)
+
