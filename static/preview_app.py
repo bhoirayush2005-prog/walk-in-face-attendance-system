@@ -405,3 +405,50 @@ def process_frame():
 
     return jsonify(status=status)
 
+# -------------------- STUDENT ATTENDANCE --------------------
+
+# Display the student's monthly attendance calendar
+@app.route('/student/attendance')
+def student_attendance():
+
+    # Get selected month and year
+    year_month = request.args.get('month', '2026-11')
+    year, month = map(int, year_month.split('-'))
+
+    first_day, total_days = calendar.monthrange(year, month)
+
+    # Sample absent and late attendance dates
+    absent_days = {5, 18}
+    late_days = {12, 24}
+
+    cells = [None] * first_day
+
+    # Generate attendance status for each day
+    for day in range(1, total_days + 1):
+
+        is_weekday = calendar.weekday(year, month, day) < 5
+
+        if (
+            not is_weekday
+            or ((year, month) == (2026, 11) and day > 27)
+            or (year, month) > (2026, 11)
+        ):
+            status = None
+
+        elif day in absent_days:
+            status = 'absent'
+
+        elif day in late_days:
+            status = 'late'
+
+        else:
+            status = 'present'
+
+        cells.append(
+            dict(
+                day=day,
+                status=status
+            )
+        )
+
+   
