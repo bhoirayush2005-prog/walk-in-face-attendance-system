@@ -1,0 +1,82 @@
+{% extends 'base_admin.html' %}
+{% from '_macros.html' import csrf, pill, stat, empty %}
+{% from '_icons.html' import icon %}
+
+{% set active = 'dashboard' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+{# vars: stats{total,present,absent,late,division}, recent[{name,roll_no,time,status}], today, live_active #}
+
+{# Dashboard header #}
+<div>
+    <h1>Dashboard</h1>
+    <p class="sub">A clear view of who’s here. Every day.</p>
+</div>
+
+{# Summary statistics #}
+<div class="stats">
+    {{ stat('Total Students', stats.total, 'Registered in ' ~ stats.division, 'users', 'var(--pr)') }}
+    {{ stat('Present Today', stats.present, '%.1f%% of students'|format(stats.present / stats.total * 100 if stats.total else 0), 'check', '#22c55e') }}
+    {{ stat('Absent Today', stats.absent, 'Not checked in yet', 'x', '#ef4444') }}
+    {{ stat('Late Today', stats.late, 'Included in present', 'clock', '#f97316') }}
+</div>
+
+{# Attendance actions #}
+<div class="card row">
+    <div>
+        <h3>Ready for today’s class?</h3>
+        <p class="sub">Start a secure, blink-verified attendance session.</p>
+    </div>
+
+    <a class="btn" href="{{ url_for('admin_register') }}">Register New Person</a>
+    {% if live_active %}
+        <a class="btn p" href="{{ url_for('admin_live') }}">Resume Live Attendance</a>
+    {% else %}
+        <form method="post" action="{{ url_for('admin_live_start') }}">
+            {{ csrf() }}
+            <button class="btn p" data-loading="Starting…">Start Live Attendance</button>
+        </form>
+    {% endif %}
+</div>
+
+{# Recent attendance #}
+<div class="card">
+    <div class="th">
+        <h3>Recent Attendance</h3>
+        <span>Today, {{ today }}</span>
+    </div>
+
+    {% if recent %}
+        <div class="tw">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Roll No</th>
+                        <th>Time In</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in recent %}
+                        <tr>
+                            <td style="font-weight:500">{{ r.name }}</td>
+                            <td>{{ r.roll_no }}</td>
+                            <td style="color:var(--mu)">{{ r.time }}</td>
+                            <td>{{ pill(r.status) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="note">
+            Showing {{ recent|length }} of {{ stats.present }} check-ins · Late arrivals count toward present attendance
+        </div>
+    {% else %}
+        {% call empty('clock', 'No check-ins yet today', 'Attendance will appear here as students walk in.') %}
+        {% endcall %}
+    {% endif %}
+</div>
+{% endblock %}

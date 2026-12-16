@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% from '_macros.html' import initials %}
+
+{% block body %}
+  <!-- Student navigation header -->
+  <header class="stop">
+    <div class="mark">{{ icon('scan', 24) }}</div>
+    FaceTrack
+    <span style="flex:1"></span>
+    <div class="av" aria-hidden="true"></div>
+    <div>
+      {{ user.name }}<br>
+      <small class="sub">{{ user.roll_no }} · {{ user.division }}</small>
+    </div>
+    <a href="{{ url_for('logout') }}" aria-label="Logout" title="Logout">
+      {{ icon('logout') }}
+    </a>
+  </header>
+
+  <!-- Student page content -->
+  <main class="page" id="content">
+    {% include '_flash.html' %}
+    {% block content %}{% endblock %}
+  </main>
+{% endblock %}

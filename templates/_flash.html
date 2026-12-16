@@ -1,0 +1,11 @@
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% for cat, m in msgs %}
+    <div
+      class="alert {{ 'er' if cat in ('error','danger') else 'warn' if cat == 'warning' else 'info' if cat == 'info' else 'ok' }}"
+      role="alert"
+      {{ 'data-autohide' if cat == 'success' }}
+    >
+      {{ m }}
+    </div>
+  {% endfor %}
+{% endwith %}

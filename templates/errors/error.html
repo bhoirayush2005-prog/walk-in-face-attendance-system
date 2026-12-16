@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ code }}{% endblock %}
+
+{% block body %}
+    {# Error page content #}
+    <main class="errpage" id="content">
+        <div>
+            {# Error code #}
+            <div class="code">{{ code }}</div>
+
+            {# Error details #}
+            <h1 style="margin:12px 0 8px">{{ title }}</h1>
+            <p class="sub" style="max-width:380px;margin:0 auto 24px">
+                {{ message }}
+            </p>
+
+            {# Navigation action #}
+            <a class="btn p" href="{{ home_url|default('/') }}">
+                Go back home
+            </a>
+        </div>
+    </main>
+{% endblock %}

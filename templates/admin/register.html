@@ -1,0 +1,93 @@
+{% extends 'base_admin.html' %}
+{% from '_macros.html' import field, capture_panel %}
+{% from '_icons.html' import icon %}
+
+{% set active = 'register' %}
+{% block title %}Register New Person{% endblock %}
+
+{% block content %}
+{# Registration page header #}
+<div>
+    <h1>Register New Person</h1>
+    <p class="sub">Dashboard / Register</p>
+</div>
+
+{# Registration progress #}
+<div class="card steps" aria-label="Progress">
+    <div class="on"><i>1</i>Personal details</div>
+    <div><i>2</i>Face capture</div>
+    <div><i>3</i>Done</div>
+</div>
+
+{# Step 1: Personal details #}
+<section data-step="1" class="card form">
+    <h3 style="font-size:22px">Personal details</h3>
+    <p class="sub" style="margin-bottom:24px">Add the student’s information before capturing their face.</p>
+
+    <form id="reg-form" data-url="{{ url_for('admin_register') }}" novalidate>
+        <div class="grid2">
+            {{ field('Full Name', 'name', attrs='autocomplete="off" autofocus') }}
+            {{ field('Roll No.', 'roll_no') }}
+            {{ field('Email', 'email', type='email') }}
+
+            <div class="fld">
+                <label for="division">Division/Department</label>
+                <select class="inp" id="division" name="division">
+                    {% for d in divisions %}
+                        <option>{{ d }}</option>
+                    {% endfor %}
+                </select>
+                <p class="err hide" data-err="division"></p>
+            </div>
+
+            {{ field('Temporary Password', 'password', type='password', attrs='minlength="6" autocomplete="new-password"') }}
+            {{ field('Confirm Password', 'confirm_password', type='password', attrs='autocomplete="new-password"') }}
+        </div>
+
+        <div class="acts">
+            <a class="btn" href="{{ url_for('admin_dashboard') }}">Cancel</a>
+            <button class="btn p">Next: Start Face Capture</button>
+        </div>
+    </form>
+</section>
+
+{# Step 2: Face capture #}
+<section data-step="2" class="hide">
+    {% call capture_panel(url_for('admin_capture_face')) %}
+        <button type="button" class="btn" id="reg-back">Back</button>
+        <button type="button" class="btn p" id="reg-submit" disabled>Register</button>
+    {% endcall %}
+</section>
+
+{# Step 3: Registration confirmation #}
+<section data-step="3" class="hide">
+    <div class="card ok-big">
+        <div class="c">{{ icon('check', 36) }}</div>
+        <h1 style="font-size:24px"><span data-s="name2"></span> registered successfully!</h1>
+        <p class="sub" style="margin:8px 0 24px">Face profile saved. The student can now use walk-in attendance.</p>
+
+        <div class="card who" style="max-width:640px;margin:0 auto 24px;padding:25px;text-align:left">
+            <div class="ini" style="width:72px;height:72px;font-size:22px" data-s="ini"></div>
+            <div>
+                <h3 style="font-size:20px" data-s="name"></h3>
+                <p class="sub">Roll No. <span data-s="roll"></span> • Division <span data-s="div"></span></p>
+                <p class="sub" data-s="email"></p>
+                <p style="color:var(--ok);font-size:12px;margin-top:8px">
+                    {{ icon('shield', 16) }} 5 face samples verified · Account active
+                </p>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+            <button class="btn" id="reg-again">Register Another</button>
+            <a class="btn p" href="{{ url_for('admin_users') }}">Go to Users List</a>
+        </div>
+        <p class="sub" style="margin-top:16px;font-size:12px">A temporary password has been assigned to this student.</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/capture.js') }}"></script>
+<script src="{{ url_for('static', filename='js/register.js') }}"></script>
+{% endblock %}
