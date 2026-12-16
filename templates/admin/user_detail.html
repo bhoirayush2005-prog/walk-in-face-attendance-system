@@ -6,13 +6,14 @@
 <div class="th" style="padding:0"><div><p class="sub"><a href="{{ url_for('admin_users') }}">← Users</a></p><h1>{{ u.name }}</h1></div>
  {% if u.is_active %}<span class="pill">● Active</span>{% else %}<span class="pill off">● Inactive</span>{% endif %}</div>
 
-{# Editable details and profile summary #}
 <div class="grid2" style="grid-template-columns:1.3fr 1fr;align-items:start">
+ {# User detail editing form #}
  <section class="card form"><h3 style="font-size:18px;margin-bottom:20px">Edit details</h3>
   <form method="post" action="{{ url_for('admin_user_edit', user_id=u.id) }}">{{ csrf() }}
    {{ field('Full Name', 'name', u.name, errors=errors) }}{{ field('Roll No.', 'roll_no', u.roll_no, errors=errors) }}{{ field('Email', 'email', u.email, 'email', errors) }}
    <div class="fld"><label for="division">Division/Department</label><select class="inp" id="division" name="division">{% for d in divisions %}<option {{ 'selected' if d == u.division }}>{{ d }}</option>{% endfor %}</select></div>
    <div class="acts"><button class="btn p" data-loading="Saving…">Save changes</button></div></form></section>
+ {# Profile summary and activation controls #}
  <section class="card form"><h3 style="font-size:18px;margin-bottom:16px">Profile</h3>
   <dl class="kv"><dt>Registered</dt><dd>{{ u.registered_at }}</dd><dt>Face samples</dt><dd>{{ u.samples }} / 5</dd><dt>Attendance</dt><dd>{{ logs|length }} recent check-ins</dd></dl>
   <hr style="border:0;border-top:1px solid var(--bd);margin:20px 0">
