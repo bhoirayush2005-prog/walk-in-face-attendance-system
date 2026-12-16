@@ -250,3 +250,53 @@ def admin_users():
         division=request.args.get('division'),
         divisions=DIVISIONS
     )
+
+# Display individual student details
+@app.route('/admin/users/<int:user_id>')
+def admin_user_detail(user_id):
+
+    user = next(
+        (x for x in USERS if x['id'] == user_id),
+        None
+    ) or abort(404)
+
+    logs = [
+        dict(
+            date='27 Nov 2026',
+            time=TIMES[0],
+            status='present'
+        ),
+        dict(
+            date='26 Nov 2026',
+            time=TIMES[3],
+            status='late'
+        )
+    ]
+
+    return render_template(
+        'admin/user_detail.html',
+        u=user,
+        logs=logs,
+        divisions=DIVISIONS
+    )
+
+# Update student details
+@app.route('/admin/users/<int:user_id>/edit', methods=['POST'])
+def admin_user_edit(user_id):
+
+    flash('Student details updated.', 'success')
+
+    return redirect(
+        url_for('admin_user_detail', user_id=user_id)
+    )
+
+# Activate or deactivate a student
+@app.route('/admin/users/<int:user_id>/toggle', methods=['POST'])
+def admin_user_toggle(user_id):
+
+    flash('Status changed.', 'success')
+
+    return redirect(
+        url_for('admin_user_detail', user_id=user_id)
+    )
+
