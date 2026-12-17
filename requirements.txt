@@ -1,1 +1,12 @@
 Flask>=3.0.0
+Flask-SQLAlchemy>=3.1.1
+Flask-Login>=0.6.3
+Flask-Bcrypt>=1.0.1
+Flask-WTF>=1.2.1
+numpy>=1.26.0
+opencv-contrib-python>=4.10.0
+mediapipe>=0.10.14
+openpyxl>=3.1.5
+fpdf2>=2.8.0
+waitress>=3.0.0
+PyMySQL>=1.1.1
