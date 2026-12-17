@@ -37,4 +37,9 @@ class Config:
     # Students who walk in after 09:15 AM are marked "late" instead of "present"
     LATE_CUTOFF_TIME = time(9, 15)
 
-    
+    # Default admin account created on first run (change password after login!)
+    DEFAULT_ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+    DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+    DEFAULT_ADMIN_NAME = "Administrator"
+
+   
