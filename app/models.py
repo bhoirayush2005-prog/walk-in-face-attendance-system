@@ -148,3 +148,26 @@ class FaceEncoding(db.Model):
         return json.loads(self.vector_json)
 
 
+class AttendanceLog(db.Model):
+    """Stores one attendance entry per student per day."""
+
+    __tablename__ = "attendance_logs"
+    __table_args__ = (
+        # Safety net: the database itself blocks duplicate attendance on the same day
+        db.UniqueConstraint("user_id", "attendance_date", name="uq_user_attendance_date"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    attendance_date = db.Column(db.Date, default=date.today, nullable=False, index=True)
+    check_in_time = db.Column(db.Time, nullable=False)
+    status = db.Column(db.String(16), nullable=False, default="present")  # 'present' or 'late'
+    match_confidence = db.Column(db.Float, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
+
+
