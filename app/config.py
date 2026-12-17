@@ -1,0 +1,31 @@
+"""
+Step 2: All app settings live here in one place.
+Changing a threshold, database, or cutoff time only needs an edit here.
+"""
+
+import os
+from datetime import time
+
+# Main project folder path (e:\walk-in-face-attendance-system)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
+MODELS_DIR = os.path.join(BASE_DIR, "models")
+
+
+class Config:
+    # --- 1. Security & Sessions ---
+    # Secret key protects login cookies and CSRF tokens.
+    # On a real server, set SECRET_KEY in your environment variables.
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-change-this-secret-key-2026")
+
+    # --- 2. Database ---
+    # By default we use a local SQLite file (zero setup).
+    # To switch to MySQL later, just set DATABASE_URL like:
+    # mysql+pymysql://root:password@localhost/face_attendance
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        "DATABASE_URL",
+        "sqlite:///" + os.path.join(INSTANCE_DIR, "attendance.db"),
+    )
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    
