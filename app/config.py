@@ -28,4 +28,13 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    # --- 3. College / Academic Settings ---
+    ACADEMIC_YEAR = "2026–27"
+    DIVISIONS = ["MCA-A", "MCA-B"]
+    ATTENDANCE_REQUIREMENT_PCT = 75
+    USERS_PER_PAGE = 10
+
+    # Students who walk in after 09:15 AM are marked "late" instead of "present"
+    LATE_CUTOFF_TIME = time(9, 15)
+
     
