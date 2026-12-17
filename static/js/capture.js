@@ -43,6 +43,7 @@ document.querySelectorAll('.capture').forEach(root => {
   const MSG = {
     no_face: 'No face detected. Move closer and face the camera.',
     multiple_faces: 'More than one face in view. Only the student should be in frame.',
+    blurry: 'Image is too blurry. Hold steady and ensure good lighting.',
     error: 'Capture failed. Please try again.',
   };
 
@@ -128,7 +129,7 @@ document.querySelectorAll('.capture').forEach(root => {
         enc.push(r.encoding);
         thumbs.push(th);
       } else {
-        FT.toast(MSG[r.status] || MSG.error);
+        FT.toast(r.message || MSG[r.status] || MSG.error);
       }
     } catch (e) {
       if (e.message !== 'auth') {

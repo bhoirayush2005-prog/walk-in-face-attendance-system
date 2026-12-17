@@ -32,8 +32,13 @@
       <div class="live">
         {{ icon('shield') }}
         <div>
-          <b>Liveness enabled</b>
-          <small>Blink. Verify. Mark.</small>
+          {% if blink_required is defined and blink_required %}
+            <b>Liveness enabled</b>
+            <small>Blink. Verify. Mark.</small>
+          {% else %}
+            <b>Walk-by mode</b>
+            <small>Instant face check-in.</small>
+          {% endif %}
         </div>
       </div>
 
