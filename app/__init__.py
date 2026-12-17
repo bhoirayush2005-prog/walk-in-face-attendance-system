@@ -120,3 +120,17 @@ def create_app(config_class=Config, load_ai_models=True):
     return app
 
 
+def _seed_default_admin(app):
+    """Create one starter admin account if the admins table is empty."""
+    if Admin.query.first() is not None:
+        return
+
+    admin = Admin(
+        username=app.config["DEFAULT_ADMIN_USERNAME"],
+        name=app.config["DEFAULT_ADMIN_NAME"],
+    )
+    admin.set_password(app.config["DEFAULT_ADMIN_PASSWORD"])
+    db.session.add(admin)
+    db.session.commit()
+
+
