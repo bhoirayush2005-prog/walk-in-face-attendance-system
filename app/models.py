@@ -124,4 +124,27 @@ class User(UserMixin, db.Model):
         return bcrypt.check_password_hash(self.password_hash, raw_password)
 
 
+class FaceEncoding(db.Model):
+    """Stores one 128-number face vector for one pose of a student."""
+
+    __tablename__ = "face_encodings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    pose_name = db.Column(db.String(50), nullable=False, default="Look straight")
+    # We save the 128 numbers as JSON text; at startup we load them into fast RAM
+    vector_json = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
+
+    def set_vector(self, values):
+        self.vector_json = json.dumps([round(float(x), 6) for x in values])
+
+    def get_vector(self):
+        return json.loads(self.vector_json)
+
 
