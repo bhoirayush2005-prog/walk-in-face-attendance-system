@@ -47,4 +47,47 @@ class Config:
     SFACE_MODEL_PATH = os.path.join(MODELS_DIR, "face_recognition_sface_2021dec.onnx")
     LANDMARKER_MODEL_PATH = os.path.join(MODELS_DIR, "face_landmarker.task")
 
-    
+    # --- 5. Face Recognition Speed & Accuracy Tuning ---
+    # Minimum confidence for YuNet to accept a box as a real face (0.0 to 1.0)
+    DETECTION_SCORE_THRESHOLD = 0.85
+
+    # Ignore tiny faces in the far background (60 px catches students earlier while walking)
+    MIN_FACE_PIXELS = 60
+
+    # Reject blurry images during 5-pose registration (strict) vs live walk-by (forgiving)
+    MIN_BLUR_VARIANCE = 35.0
+    LIVE_MIN_BLUR_VARIANCE = 18.0
+
+    # Cosine similarity threshold for SFace (higher = stricter match).
+    # 0.44 prevents false matches on quick walk-by frames.
+    FACE_MATCH_THRESHOLD = 0.44
+
+    # Best student must beat the 2nd-best student by at least this gap
+    # so lookalikes do not get confused.
+    FACE_MATCH_MARGIN = 0.07
+
+    # How many encodings each student needs (5 poses from capture UI)
+    REQUIRED_FACE_SAMPLES = 5
+
+    # --- 6. Walk-By Mode vs Blink Liveness ---
+    # False = Instant Walk-By Mode (student glances < 1s and walks past; marks right away)
+    # True  = Strict Blink Mode (student must pause and blink once)
+    REQUIRE_BLINK_LIVENESS = False
+
+    # Number of matching frames needed in Walk-By Mode (1 = fastest < 0.2s, 2 = extra strict)
+    WALKBY_CONFIRM_FRAMES = 1
+
+    # Maximum faces to check per frame when multiple students walk past together
+    MAX_FACES_PER_FRAME = 3
+
+    # Eye Aspect Ratio below this number means the eye is closed (blinking)
+    EAR_BLINK_THRESHOLD = 0.22
+
+    # MediaPipe blendshape eye-closed score above this also counts as a blink
+    BLENDSHAPE_BLINK_THRESHOLD = 0.45
+
+    # Once a student blinks, keep "blink passed" valid for 6 seconds
+    BLINK_VALID_SECONDS = 6.0
+
+    # Reset blink state if nobody stands in front of the camera for 3 seconds
+    BLINK_IDLE_RESET_SECONDS = 3.0
