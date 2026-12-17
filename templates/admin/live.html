@@ -11,7 +11,7 @@
 {# Live attendance header #}
 <div>
     <h1>Live Attendance</h1>
-    <p class="sub">Walk in. Blink to verify. Attendance marked.</p>
+    <p class="sub">{{ 'Walk in. Blink to verify. Attendance marked.' if blink_required else 'Walk past the camera. Instant recognition without stopping.' }}</p>
 </div>
 
 {% if not live_session %}
@@ -31,7 +31,7 @@
         <div>
             <b style="font-size:16px">Session active · {{ live_session.division }}</b>
             <p class="sub" style="font-size:12px">
-                {{ live_session.date }} • Started {{ live_session.started }} • Blink verification required
+                {{ live_session.date }} • Started {{ live_session.started }} • {{ 'Blink verification required' if blink_required else 'Instant walk-by mode' }}
             </p>
         </div>
         <form method="post" action="{{ url_for('admin_live_stop') }}">
@@ -59,7 +59,7 @@
                 {{ icon('shield', 28) }}
                 <div>
                     <b id="vs" style="font-size:17px">Waiting for a face…</b>
-                    <p class="sub" id="vd">Look at the camera and blink once.</p>
+                    <p class="sub" id="vd">{{ 'Look at the camera and blink once.' if blink_required else 'Walk past and glance briefly at the camera.' }}</p>
                 </div>
             </div>
         </div>

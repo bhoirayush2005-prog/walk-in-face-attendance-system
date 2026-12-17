@@ -1,6 +1,6 @@
 /*
  * Live attendance:
- * Posts a frame to data-url every 600 ms and renders the result.
+ * Posts frames continuously (~120 ms) while never blocking the next walker.
  *
  * Response:
  * {
@@ -13,7 +13,9 @@
  *   match,
  *   attendance: 'present' | 'late',
  *   present_count,
- *   late_count
+ *   late_count,
+ *   liveness: 'walkby' | 'blink',
+ *   marked_people: [...]
  * }
  */
 (() => {
@@ -33,7 +35,7 @@
   // Generate a unique identifier for this live attendance session.
   const clientId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
 
-  let cam, busy = false, hold = 0, fails = 0, timer = null;
+  let cam, busy = false, bannerHoldUntil = 0, fails = 0, timer = null;
 
   // Update the status panel and optional status tag.
   const set = (cls, title, desc, tag, tagCls) => {
@@ -47,7 +49,10 @@
 
   // Map each server response status to its display behavior.
   const STATES = {
-    no_face: r => set('', 'Waiting for a face…', 'Step in front of the camera.'),
+    no_face: r => {
+      if (Date.now() < bannerHoldUntil) return;
+      set('', 'Waiting for a face…', 'Walk past and glance briefly at the camera.');
+    },
 
     waiting_for_blink: r => set(
       'vs-info',
@@ -57,24 +62,36 @@
     ),
 
     unknown: r => {
+      if (Date.now() < bannerHoldUntil) return;
       set('vs-er', 'Face not recognised.', 'Please see the administrator.', 'Unknown', 'er');
-      hold = Date.now() + 3000;
+      bannerHoldUntil = Date.now() + 1400;
     },
 
     already_marked: r => {
+      if (Date.now() < bannerHoldUntil) return;
       set('vs-info', 'Already marked today.', `${r.name} · ${r.time || ''}`, r.name);
-      hold = Date.now() + 3000;
+      bannerHoldUntil = Date.now() + 1500;
     },
 
     marked: r => {
+      const people = Array.isArray(r.marked_people) && r.marked_people.length
+        ? r.marked_people
+        : [r];
+      const title = r.liveness === 'walkby'
+        ? 'Attendance marked.'
+        : 'Blink verified. Attendance marked.';
+      const namesTag = people.length > 1
+        ? `${people.length} marked`
+        : `${r.name} · ${r.match}% match`;
+
       set(
         'vs-ok',
-        'Blink verified. Attendance marked.',
-        `${r.name} · ${r.roll_no} · ${r.division} · ${r.time}`,
-        `${r.name} · ${r.match}% match`
+        title,
+        people.map(p => `${p.name} (${p.roll_no}) · ${p.time}`).join(' | '),
+        namesTag
       );
-      hold = Date.now() + 3500;
-      add(r);
+      bannerHoldUntil = Date.now() + 2200;
+      people.forEach(add);
     }
   };
 
@@ -108,9 +125,9 @@
     }
   }
 
-  // Capture a frame and submit it to the server at the polling interval.
+  // Capture a frame and submit it continuously so <1s walk-bys are never missed.
   async function tick() {
-    if (busy || !cam || Date.now() < hold) return;
+    if (busy || !cam) return;
 
     const frame = cam.snap(640, 480, .7);
     if (!frame) return;
@@ -133,14 +150,14 @@
     busy = false;
   }
 
-  // Initialize the camera and begin frame polling when available.
+  // Initialize the camera and begin fast frame polling (~8 FPS max, gated by busy).
   FT.camera(box).then(c => {
     cam = c;
 
     if (!c) {
       set('vs-er', 'Camera unavailable', 'Fix the camera issue shown above, then reload.');
     } else {
-      timer = setInterval(tick, 600);
+      timer = setInterval(tick, 120);
     }
   });
 
