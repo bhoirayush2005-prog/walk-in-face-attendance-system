@@ -134,3 +134,23 @@ def _seed_default_admin(app):
     db.session.commit()
 
 
+def _init_ai_models(app):
+    """Load YuNet, SFace, and MediaPipe FaceLandmarker once into RAM."""
+    try:
+        face_engine.init_models(
+            yunet_path=app.config["YUNET_MODEL_PATH"],
+            sface_path=app.config["SFACE_MODEL_PATH"],
+            score_threshold=app.config["DETECTION_SCORE_THRESHOLD"],
+            min_face_pixels=app.config["MIN_FACE_PIXELS"],
+            min_blur_variance=app.config["MIN_BLUR_VARIANCE"],
+            live_min_blur_variance=app.config["LIVE_MIN_BLUR_VARIANCE"],
+        )
+        liveness_checker.init_model(
+            landmarker_path=app.config["LANDMARKER_MODEL_PATH"],
+            ear_threshold=app.config["EAR_BLINK_THRESHOLD"],
+            blendshape_threshold=app.config["BLENDSHAPE_BLINK_THRESHOLD"],
+            blink_valid_seconds=app.config["BLINK_VALID_SECONDS"],
+            idle_reset_seconds=app.config["BLINK_IDLE_RESET_SECONDS"],
+        )
+    except FileNotFoundError as exc:
+        app.logger.warning("AI models not loaded yet: %s", exc)
