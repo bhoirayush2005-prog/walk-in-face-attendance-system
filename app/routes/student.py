@@ -9,7 +9,7 @@ from datetime import date
 from flask import current_app, render_template, request
 from flask_login import current_user
 
-from app.models import AttendanceLog
+from app.models import AttendanceLog, User
 from app.utils.decorators import student_required
 
 
@@ -41,10 +41,12 @@ def register_student_routes(app):
         ).all()
         day_status_map = {log.attendance_date.day: log.status for log in logs}
 
-        # Find weekdays in this month where any class ran (any student checked in)
+        # Find weekdays in this month where any class ran for this student's division
         class_dates_rows = (
             AttendanceLog.query.with_entities(AttendanceLog.attendance_date)
+            .join(User, User.id == AttendanceLog.user_id)
             .filter(
+                User.division == current_user.division,
                 AttendanceLog.attendance_date >= month_start,
                 AttendanceLog.attendance_date <= month_end,
             )

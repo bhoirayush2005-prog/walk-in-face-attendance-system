@@ -10,10 +10,12 @@ Order of setup when the server starts:
 6. Load the 3 AI models (YuNet, SFace, MediaPipe) ONCE so every frame is fast.
 """
 
+import logging
 import os
 
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
+from flask_wtf.csrf import CSRFError
 
 from app.config import Config
 from app.extensions import bcrypt, csrf, db, login_manager
@@ -73,10 +75,23 @@ def create_app(config_class=Config, load_ai_models=True):
         return {
             "session_user": current_user if current_user.is_authenticated else None,
             "academic_year": app.config["ACADEMIC_YEAR"],
+            "blink_required": app.config["REQUIRE_BLINK_LIVENESS"],
         }
+
+    # Ensure INFO logs (like local password reset links) are visible in Waitress/console
+    if app.logger.level == logging.NOTSET or app.logger.level > logging.INFO:
+        app.logger.setLevel(logging.INFO)
 
     # --- Attach all routes ---
     register_all_routes(app)
+
+    # --- Handle expired/missing CSRF tokens gracefully ---
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(_err):
+        if request.is_json:
+            return jsonify(status="error", message="Session expired. Please sign in again."), 403
+        flash("Your session expired. Please try again.", "error")
+        return redirect(request.referrer or url_for("login"))
 
     # --- Friendly 404 and 500 error pages ---
     @app.errorhandler(404)
@@ -112,7 +127,7 @@ def create_app(config_class=Config, load_ai_models=True):
 
         # Warm up our fast RAM caches before the first student walks in
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
-        face_cache.reload_today_attendance(db.session, AttendanceLog)
+        face_cache.reload_today_attendance(db.session, AttendanceLog, User)
 
         if load_ai_models:
             _init_ai_models(app)

@@ -85,18 +85,21 @@ class FaceEncodingCache:
             self._matrix = new_matrix
             self._meta = meta
 
-    def reload_today_attendance(self, db_session, AttendanceLog):
-        """Load who already marked attendance today into RAM for instant checks."""
+    def reload_today_attendance(self, db_session, AttendanceLog, User=None):
+        """Load active students who already marked attendance today into RAM."""
         today = date.today()
-        logs = (
-            db_session.query(
-                AttendanceLog.user_id,
-                AttendanceLog.check_in_time,
-                AttendanceLog.status,
+        query = db_session.query(
+            AttendanceLog.user_id,
+            AttendanceLog.check_in_time,
+            AttendanceLog.status,
+        ).filter(AttendanceLog.attendance_date == today)
+
+        if User is not None:
+            query = query.join(User, User.id == AttendanceLog.user_id).filter(
+                User.is_active_student.is_(True)
             )
-            .filter(AttendanceLog.attendance_date == today)
-            .all()
-        )
+
+        logs = query.all()
 
         marked = {}
         late_ids = set()

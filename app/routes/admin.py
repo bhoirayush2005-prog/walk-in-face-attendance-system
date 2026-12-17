@@ -54,7 +54,10 @@ def _get_today_stats():
     recent_logs = (
         db.session.query(AttendanceLog, User)
         .join(User, User.id == AttendanceLog.user_id)
-        .filter(AttendanceLog.attendance_date == today)
+        .filter(
+            AttendanceLog.attendance_date == today,
+            User.is_active_student.is_(True),
+        )
         .order_by(AttendanceLog.created_at.desc())
         .limit(8)
         .all()
@@ -80,6 +83,34 @@ def _get_today_stats():
         "division": "All Divisions",
     }
     return stats, recent
+
+
+def _parse_encodings(encodings, required, expected_dim=128):
+    """Validate that `encodings` contains at least `required` 128-d float vectors."""
+    if not isinstance(encodings, list) or len(encodings) < required:
+        return None, f"Please capture all {required} face samples."
+
+    cleaned = []
+    for vec in encodings[:required]:
+        if not isinstance(vec, (list, tuple)) or len(vec) != expected_dim:
+            return None, "Invalid face encoding data. Please re-capture face samples."
+        try:
+            floats = [float(x) for x in vec]
+        except (TypeError, ValueError):
+            return None, "Invalid face encoding data. Please re-capture face samples."
+        if not all(math.isfinite(x) for x in floats):
+            return None, "Invalid face encoding data. Please re-capture face samples."
+        cleaned.append(floats)
+    return cleaned, None
+
+
+def _save_user_encodings(user_id, cleaned_vectors):
+    """Create FaceEncoding rows for a user inside the current transaction."""
+    for idx, vec in enumerate(cleaned_vectors):
+        pose = POSE_LABELS[idx] if idx < len(POSE_LABELS) else f"Sample {idx + 1}"
+        enc = FaceEncoding(user_id=user_id, pose_name=pose)
+        enc.set_vector(vec)
+        db.session.add(enc)
 
 
 def register_admin_routes(app):
@@ -139,11 +170,9 @@ def register_admin_routes(app):
                 return jsonify(status="error", errors=errors)
 
             required = current_app.config["REQUIRED_FACE_SAMPLES"]
-            if not isinstance(encodings, list) or len(encodings) < required:
-                return jsonify(
-                    status="error",
-                    message=f"Please capture all {required} face samples.",
-                )
+            cleaned_vectors, enc_err = _parse_encodings(encodings, required)
+            if enc_err:
+                return jsonify(status="error", message=enc_err)
 
             # Save student and their 5 pose encodings in one safe database transaction
             student = User(
@@ -157,12 +186,7 @@ def register_admin_routes(app):
             db.session.add(student)
             db.session.flush()  # Gets student.id before committing
 
-            for idx, vec in enumerate(encodings[:required]):
-                pose = POSE_LABELS[idx] if idx < len(POSE_LABELS) else f"Sample {idx + 1}"
-                enc = FaceEncoding(user_id=student.id, pose_name=pose)
-                enc.set_vector(vec)
-                db.session.add(enc)
-
+            _save_user_encodings(student.id, cleaned_vectors)
             db.session.commit()
 
             # Refresh the RAM cache immediately so the student can walk in right now!
@@ -201,7 +225,11 @@ def register_admin_routes(app):
     @admin_required
     def admin_save_encoding():
         data = request.get_json(silent=True) or {}
-        user_id = data.get("user_id")
+        try:
+            user_id = int(data.get("user_id"))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Invalid student ID."), 400
+
         encodings = data.get("encodings") or []
         required = current_app.config["REQUIRED_FACE_SAMPLES"]
 
@@ -209,19 +237,13 @@ def register_admin_routes(app):
         if not student:
             return jsonify(status="error", message="Student not found."), 404
 
-        if not isinstance(encodings, list) or len(encodings) < required:
-            return jsonify(
-                status="error",
-                message=f"All {required} face samples are required.",
-            )
+        cleaned_vectors, enc_err = _parse_encodings(encodings, required)
+        if enc_err:
+            return jsonify(status="error", message=enc_err)
 
         # Replace old encodings with the newly captured 5 poses
         FaceEncoding.query.filter_by(user_id=student.id).delete()
-        for idx, vec in enumerate(encodings[:required]):
-            pose = POSE_LABELS[idx] if idx < len(POSE_LABELS) else f"Sample {idx + 1}"
-            enc = FaceEncoding(user_id=student.id, pose_name=pose)
-            enc.set_vector(vec)
-            db.session.add(enc)
+        _save_user_encodings(student.id, cleaned_vectors)
 
         db.session.commit()
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
@@ -385,8 +407,9 @@ def register_admin_routes(app):
         student.is_active_student = not student.is_active_student
         db.session.commit()
 
-        # Immediately add or remove this student from the live RAM face cache
+        # Immediately add or remove this student from the live RAM caches
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
+        face_cache.reload_today_attendance(db.session, AttendanceLog, User)
 
         flash(
             "Student reactivated." if student.is_active_student else "Student deactivated.",
@@ -528,7 +551,7 @@ def register_admin_routes(app):
 
         # Make sure RAM caches are fresh before the camera turns on
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
-        face_cache.reload_today_attendance(db.session, AttendanceLog)
+        face_cache.reload_today_attendance(db.session, AttendanceLog, User)
 
         return redirect(url_for("admin_live"))
 

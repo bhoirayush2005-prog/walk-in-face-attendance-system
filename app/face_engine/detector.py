@@ -138,7 +138,7 @@ class FaceEngine:
 
         Returns:
             (status, encoding_list_or_None)
-            status is one of: 'ok', 'no_face', 'multiple_faces', 'error'
+            status is one of: 'ok', 'no_face', 'multiple_faces', 'blurry', 'error'
         """
         bgr_img = self.decode_base64_image(data_url)
         if bgr_img is None:
@@ -152,7 +152,7 @@ class FaceEngine:
 
         face_box = faces[0]
         if not self._is_sharp_enough(bgr_img, face_box, self._min_blur_variance):
-            return "error", None
+            return "blurry", None
 
         encoding = self._encode_face(bgr_img, face_box)
         return "ok", encoding

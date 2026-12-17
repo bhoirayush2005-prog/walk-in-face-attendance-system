@@ -21,7 +21,7 @@ from app.extensions import db
 from app.face_engine.cache import face_cache
 from app.face_engine.detector import face_engine
 from app.face_engine.liveness import liveness_checker
-from app.models import AttendanceLog, LiveSession
+from app.models import AttendanceLog, LiveSession, User
 from app.utils.decorators import admin_required
 
 # Optional 2-frame streak tracker when WALKBY_CONFIRM_FRAMES > 1
@@ -53,7 +53,7 @@ def _record_attendance(match_info, confidence_pct):
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
-        face_cache.reload_today_attendance(db.session, AttendanceLog)
+        face_cache.reload_today_attendance(db.session, AttendanceLog, User)
         existing_time = face_cache.get_marked_time(match_info["user_id"]) or time_str
         return "already_marked", {
             "name": match_info["name"],
