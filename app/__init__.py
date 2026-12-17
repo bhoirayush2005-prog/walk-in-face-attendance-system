@@ -43,3 +43,36 @@ def create_app(config_class=Config, load_ai_models=True):
     bcrypt.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
+
+    # --- Teach Flask-Login how to reload either an Admin or a Student ---
+    @login_manager.user_loader
+    def load_user(user_key):
+        if not user_key or ":" not in user_key:
+            return None
+        role, raw_id = user_key.split(":", 1)
+        try:
+            obj_id = int(raw_id)
+        except ValueError:
+            return None
+
+        if role == "admin":
+            return db.session.get(Admin, obj_id)
+        if role == "student":
+            return db.session.get(User, obj_id)
+        return None
+
+    @login_manager.unauthorized_handler
+    def handle_unauthorized():
+        if request.is_json:
+            return jsonify(status="error", message="Please sign in."), 401
+        return redirect(url_for("login"))
+
+    # --- Variables shared across every HTML template ---
+    @app.context_processor
+    def inject_template_globals():
+        return {
+            "session_user": current_user if current_user.is_authenticated else None,
+            "academic_year": app.config["ACADEMIC_YEAR"],
+        }
+
+   
