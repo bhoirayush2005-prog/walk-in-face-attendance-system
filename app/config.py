@@ -42,4 +42,9 @@ class Config:
     DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
     DEFAULT_ADMIN_NAME = "Administrator"
 
-   
+    # --- 4. AI Model File Paths ---
+    YUNET_MODEL_PATH = os.path.join(MODELS_DIR, "face_detection_yunet_2023mar.onnx")
+    SFACE_MODEL_PATH = os.path.join(MODELS_DIR, "face_recognition_sface_2021dec.onnx")
+    LANDMARKER_MODEL_PATH = os.path.join(MODELS_DIR, "face_landmarker.task")
+
+    
