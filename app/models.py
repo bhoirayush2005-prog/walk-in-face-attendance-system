@@ -171,3 +171,14 @@ class AttendanceLog(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
 
 
+class LiveSession(db.Model):
+    """Tracks whether the admin has turned ON the live camera kiosk."""
+
+    __tablename__ = "live_sessions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    division = db.Column(db.String(32), nullable=False, default="All Divisions")
+    session_date = db.Column(db.Date, default=date.today, nullable=False)
+    started_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
+    ended_at = db.Column(db.DateTime, nullable=True)
+    is_active = db.Column(db.Boolean, default=True, nullable=False, index=True)
