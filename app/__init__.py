@@ -75,4 +75,34 @@ def create_app(config_class=Config, load_ai_models=True):
             "academic_year": app.config["ACADEMIC_YEAR"],
         }
 
-   
+    # --- Attach all routes ---
+    register_all_routes(app)
+
+    # --- Friendly 404 and 500 error pages ---
+    @app.errorhandler(404)
+    def page_not_found(_err):
+        return (
+            render_template(
+                "errors/error.html",
+                code=404,
+                title="Page not found",
+                message="The page you are looking for does not exist or has been moved.",
+                home_url=url_for("index"),
+            ),
+            404,
+        )
+
+    @app.errorhandler(500)
+    def server_error(_err):
+        return (
+            render_template(
+                "errors/error.html",
+                code=500,
+                title="Something went wrong",
+                message="An unexpected error occurred. Please try again.",
+                home_url=url_for("index"),
+            ),
+            500,
+        )
+
+    
