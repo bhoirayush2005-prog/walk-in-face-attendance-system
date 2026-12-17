@@ -105,4 +105,18 @@ def create_app(config_class=Config, load_ai_models=True):
             500,
         )
 
-    
+    # --- Create tables, default admin, RAM caches, and load AI models ---
+    with app.app_context():
+        db.create_all()
+        _seed_default_admin(app)
+
+        # Warm up our fast RAM caches before the first student walks in
+        face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
+        face_cache.reload_today_attendance(db.session, AttendanceLog)
+
+        if load_ai_models:
+            _init_ai_models(app)
+
+    return app
+
+
