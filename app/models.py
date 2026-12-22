@@ -86,7 +86,7 @@ class User(UserMixin, db.Model):
 
 
 class FaceEncoding(db.Model):
-    """Stores one 128-number face vector for one pose of a student."""
+    """Stores one 512-number L2-normalized face vector for one pose of a student."""
 
     __tablename__ = "face_encodings"
 
@@ -98,7 +98,6 @@ class FaceEncoding(db.Model):
         index=True,
     )
     pose_name = db.Column(db.String(50), nullable=False, default="Look straight")
-    # We save the 128 numbers as JSON text; at startup we load them into fast RAM
     vector_json = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
 
@@ -110,12 +109,16 @@ class FaceEncoding(db.Model):
 
 
 class AttendanceLog(db.Model):
-    """Stores one attendance entry per student per day."""
+    """Stores one attendance entry per student per date per period (idempotent)."""
 
     __tablename__ = "attendance_logs"
     __table_args__ = (
-        # Safety net: the database itself blocks duplicate attendance on the same day
-        db.UniqueConstraint("user_id", "attendance_date", name="uq_user_attendance_date"),
+        db.UniqueConstraint(
+            "user_id",
+            "attendance_date",
+            "period_id",
+            name="uq_user_date_period",
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -126,8 +129,10 @@ class AttendanceLog(db.Model):
         index=True,
     )
     attendance_date = db.Column(db.Date, default=date.today, nullable=False, index=True)
+    period_id = db.Column(db.Integer, nullable=False, default=1, index=True)
+    camera_id = db.Column(db.String(64), nullable=False, default="cam_door_1")
     check_in_time = db.Column(db.Time, nullable=False)
-    status = db.Column(db.String(16), nullable=False, default="present")  # 'present' or 'late'
+    status = db.Column(db.String(16), nullable=False, default="present")
     match_confidence = db.Column(db.Float, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
 

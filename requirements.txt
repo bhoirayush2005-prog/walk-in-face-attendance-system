@@ -5,8 +5,13 @@ Flask-Bcrypt>=1.0.1
 Flask-WTF>=1.2.1
 numpy>=1.26.0
 opencv-contrib-python>=4.10.0
-mediapipe>=0.10.14
+onnxruntime-gpu>=1.19.0   # Use `onnxruntime>=1.19.0` if CPU-only
+redis>=5.0.0
+hiredis>=2.3.0
+supervision>=0.25.0       # Provides ByteTrack
+python-dotenv>=1.0.1
 openpyxl>=3.1.5
 fpdf2>=2.8.0
 waitress>=3.0.0
 PyMySQL>=1.1.1
+psycopg[binary]>=3.2.0    # Optional: only needed if using PostgreSQL
