@@ -1,1 +1,1 @@
-"""Face engine package: fast RAM cache, YuNet+SFace recognition, and EAR liveness."""
+"""7-stage async face attendance pipeline package."""
