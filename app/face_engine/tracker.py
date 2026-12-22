@@ -65,4 +65,53 @@ class FaceTracker:
         cy = (bbox[1] + bbox[3]) * 0.5 / float(frame_h)
         return (x1 <= cx <= x2) and (y1 <= cy <= y2)
 
-    
+    def update(self, detections, frame_w, frame_h):
+        """
+        Update ByteTrack with SCRFD detections.
+        Returns list of dicts enriched with `track_id`, `in_roi`, `dwell_ok`.
+        """
+        if not detections:
+            self._tracker.update_with_detections(sv.Detections.empty())
+            return []
+
+        xyxy = np.array([d["bbox"] for d in detections], dtype=np.float32)
+        confs = np.array([d["score"] for d in detections], dtype=np.float32)
+        sv_dets = sv.Detections(xyxy=xyxy, confidence=confs)
+        tracked = self._tracker.update_with_detections(sv_dets)
+
+        if tracked.tracker_id is None or len(tracked.tracker_id) == 0:
+            return []
+
+        active_ids = set()
+        out = []
+        for idx, tid_raw in enumerate(tracked.tracker_id):
+            tid = int(tid_raw)
+            active_ids.add(tid)
+            tbox = tracked.xyxy[idx]
+
+            best_det = max(detections, key=lambda d: _iou(tbox, d["bbox"]))
+            if _iou(tbox, best_det["bbox"]) < 0.25:
+                continue
+
+            in_roi = self.is_inside_roi(best_det["bbox"], frame_w, frame_h)
+            if in_roi:
+                self._dwell_counts[tid] = self._dwell_counts.get(tid, 0) + 1
+            else:
+                self._dwell_counts.pop(tid, None)
+
+            item = dict(best_det)
+            item["track_id"] = tid
+            item["in_roi"] = in_roi
+            item["dwell_ok"] = self._dwell_counts.get(tid, 0) >= self._min_dwell_frames
+            out.append(item)
+
+        # Clean up dropped tracks
+        stale = [tid for tid in self._dwell_counts if tid not in active_ids]
+        for tid in stale:
+            self._dwell_counts.pop(tid, None)
+
+        return out
+
+    def reset(self):
+        self._tracker.reset()
+        self._dwell_counts.clear()
