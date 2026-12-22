@@ -210,20 +210,23 @@ def register_admin_routes(app):
     @app.route("/admin/capture-face", methods=["POST"])
     @admin_required
     def admin_capture_face():
-        if not face_engine.is_ready:
+        if not face_engine.is_ready or not face_embedder.is_ready:
             return jsonify(
                 status="error",
-                message="AI models are missing. Run 'python download_models.py' first.",
+                message="AI models are missing. Download the ONNX models into models/ first.",
             )
 
         data = request.get_json(silent=True) or {}
         image_data = data.get("image")
 
         status, encoding = face_engine.extract_for_registration(
-    image_data,
-    embedder=face_embedder,
-    liveness_checker=liveness_checker if current_app.config["REQUIRE_PASSIVE_LIVENESS"] else None,
-)
+            image_data,
+            embedder=face_embedder,
+            liveness_checker=liveness_checker if current_app.config["REQUIRE_PASSIVE_LIVENESS"] else None,
+        )
+        if status == "ok":
+            return jsonify(status="ok", encoding=encoding)
+        return jsonify(status=status)
 
     @app.route("/admin/save-encoding", methods=["POST"])
     @admin_required
@@ -552,13 +555,11 @@ def register_admin_routes(app):
         )
         db.session.add(new_session)
         db.session.commit()
+
+        # Make sure Redis caches are fresh before the camera turns on
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
         face_cache.reload_today_attendance(db.session, AttendanceLog, User)
         attendance_pipeline.start(current_app.config, new_session.id)
-
-        # Make sure RAM caches are fresh before the camera turns on
-        face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
-        face_cache.reload_today_attendance(db.session, AttendanceLog, User)
 
         return redirect(url_for("admin_live"))
 

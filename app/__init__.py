@@ -205,5 +205,3 @@ def _init_ai_models(app):
         )
     except FileNotFoundError as exc:
         app.logger.warning("AI models not loaded yet: %s", exc)
-    except FileNotFoundError as exc:
-        app.logger.warning("AI models not loaded yet: %s", exc)
