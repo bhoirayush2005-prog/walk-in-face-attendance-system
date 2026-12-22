@@ -16,3 +16,32 @@ def _iou(a, b):
     return inter / (area_a + area_b - inter + 1e-6)
 
 
+class FaceTracker:
+    """Maintains persistent track IDs across occlusions + caches verified identities."""
+
+    def __init__(
+        self,
+        redis_client=None,
+        camera_id="cam_door_1",
+        roi_norm=(0.15, 0.10, 0.85, 0.95),
+        min_dwell_frames=2,
+        cache_ttl_sec=45,
+    ):
+        self._tracker = sv.ByteTrack(
+            track_activation_threshold=0.45,
+            lost_track_buffer=30,
+            minimum_matching_threshold=0.75,
+            frame_rate=30,
+        )
+        self._redis = redis_client
+        self._camera_id = camera_id
+        self._roi_norm = roi_norm
+        self._min_dwell_frames = max(1, min_dwell_frames)
+        self._cache_ttl_sec = cache_ttl_sec
+        self._dwell_counts = {}  # {track_id: int}
+
+    def attach_redis(self, redis_client):
+        self._redis = redis_client
+
+    def _cache_key(self, track_id):
+        return f"track:{self._camera_id}:{track_id}"
