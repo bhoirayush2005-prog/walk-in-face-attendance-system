@@ -102,4 +102,57 @@ class BatchedMobileFaceNet:
         rgb = (rgb - 127.5) / 127.5
         return rgb.transpose(2, 0, 1)  # CHW
 
-  
+    def submit(self, aligned_112):
+        """Enqueue one aligned 112x112 face crop and return a Future[np.ndarray(512,)]."""
+        fut = Future()
+        try:
+            self._queue.put_nowait((self._preprocess(aligned_112), fut))
+        except queue.Full:
+            fut.set_exception(RuntimeError("Embedding micro-batch queue full"))
+        return fut
+
+    def embed_single(self, aligned_112, timeout=2.0):
+        return self.submit(aligned_112).result(timeout=timeout)
+
+    def _run_batch(self, items):
+        tensors = np.stack([t for t, _ in items], axis=0).astype(np.float32)
+        t0 = time.perf_counter()
+        raw = self._session.run(None, {self._input_name: tensors})[0]
+        self.last_batch_ms = (time.perf_counter() - t0) * 1000.0
+        self.last_batch_size = len(items)
+
+        norms = np.linalg.norm(raw, axis=1, keepdims=True)
+        normed = (raw / np.maximum(norms, 1e-12)).astype(np.float32)
+
+        for idx, (_, fut) in enumerate(items):
+            if not fut.done():
+                fut.set_result(normed[idx])
+
+    def _batch_loop(self):
+        while not self._stop_event.is_set():
+            try:
+                first = self._queue.get(timeout=0.1)
+            except queue.Empty:
+                continue
+
+            batch = [first]
+            deadline = time.monotonic() + self.max_wait_sec
+            while len(batch) < self.max_batch_size:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                try:
+                    batch.append(self._queue.get(timeout=remaining))
+                except queue.Empty:
+                    break
+
+            try:
+                self._run_batch(batch)
+            except Exception as exc:
+                logger.exception("MobileFaceNet batch inference failed: %s", exc)
+                for _, fut in batch:
+                    if not fut.done():
+                        fut.set_exception(exc)
+
+
+face_embedder = BatchedMobileFaceNet()
