@@ -21,6 +21,8 @@ from app.config import Config
 from app.extensions import bcrypt, csrf, db, login_manager
 from app.face_engine.cache import face_cache
 from app.face_engine.detector import face_engine
+from app.face_engine.embedder import face_embedder
+from app.face_engine.event_worker import event_worker
 from app.face_engine.liveness import liveness_checker
 from app.models import Admin, AttendanceLog, FaceEncoding, User
 from app.routes import register_all_routes
@@ -119,27 +121,46 @@ def create_app(config_class=Config, load_ai_models=True):
             ),
             500,
         )
-
-    # --- Create tables, default admin, RAM caches, and load AI models ---
     with app.app_context():
         db.create_all()
         _seed_default_admin(app)
 
-        # Warm up our fast RAM caches before the first student walks in
-        face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
-        face_cache.reload_today_attendance(db.session, AttendanceLog, User)
-
         if load_ai_models:
             _init_ai_models(app)
+
+        # Init Redis vector index + Stage 7 DB worker
+        try:
+            face_cache.init_redis(
+                redis_url=app.config["REDIS_URL"],
+                max_connections=app.config["REDIS_MAX_CONNECTIONS"],
+                index_name=app.config["REDIS_VECTOR_INDEX"],
+                prefix=app.config["REDIS_VECTOR_PREFIX"],
+                index_type=app.config["REDIS_VECTOR_INDEX_TYPE"],
+                dim=app.config["EMBEDDING_DIM"],
+                vote_n=app.config["VOTE_N"],
+                vote_m=app.config["VOTE_M"],
+                cooldown_sec=app.config["ATTENDANCE_COOLDOWN_SEC"],
+            )
+            face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
+            face_cache.reload_today_attendance(db.session, AttendanceLog, User)
+
+            event_worker.init_and_start(
+                app=app,
+                redis_client=face_cache.client,
+                stream_name=app.config["REDIS_STREAM_NAME"],
+                group_name=app.config["REDIS_STREAM_GROUP"],
+                batch_size=app.config["EVENT_BATCH_SIZE"],
+                block_ms=app.config["EVENT_BLOCK_MS"],
+            )
+        except Exception as exc:
+            app.logger.warning("Redis/event_worker not connected yet: %s", exc)
 
     return app
 
 
 def _seed_default_admin(app):
-    """Create one starter admin account if the admins table is empty."""
     if Admin.query.first() is not None:
         return
-
     admin = Admin(
         username=app.config["DEFAULT_ADMIN_USERNAME"],
         name=app.config["DEFAULT_ADMIN_NAME"],
@@ -150,22 +171,39 @@ def _seed_default_admin(app):
 
 
 def _init_ai_models(app):
-    """Load YuNet, SFace, and MediaPipe FaceLandmarker once into RAM."""
+    """Load SCRFD, MiniFASNet, and MobileFaceNet ONNX models once."""
     try:
-        face_engine.init_models(
-            yunet_path=app.config["YUNET_MODEL_PATH"],
-            sface_path=app.config["SFACE_MODEL_PATH"],
+        face_engine.init_model(
+            model_path=app.config["SCRFD_MODEL_PATH"],
+            input_size=app.config["DETECTION_INPUT_SIZE"],
             score_threshold=app.config["DETECTION_SCORE_THRESHOLD"],
+            nms_threshold=app.config["DETECTION_NMS_THRESHOLD"],
             min_face_pixels=app.config["MIN_FACE_PIXELS"],
             min_blur_variance=app.config["MIN_BLUR_VARIANCE"],
             live_min_blur_variance=app.config["LIVE_MIN_BLUR_VARIANCE"],
+            max_roll_deg=app.config["MAX_ROLL_DEG"],
+            max_yaw_ratio=app.config["MAX_YAW_RATIO"],
+            min_pitch_ratio=app.config["MIN_PITCH_RATIO"],
+            max_pitch_ratio=app.config["MAX_PITCH_RATIO"],
+            use_cuda=app.config["USE_CUDA"],
         )
         liveness_checker.init_model(
-            landmarker_path=app.config["LANDMARKER_MODEL_PATH"],
-            ear_threshold=app.config["EAR_BLINK_THRESHOLD"],
-            blendshape_threshold=app.config["BLENDSHAPE_BLINK_THRESHOLD"],
-            blink_valid_seconds=app.config["BLINK_VALID_SECONDS"],
-            idle_reset_seconds=app.config["BLINK_IDLE_RESET_SECONDS"],
+            model_path=app.config["MINIFASNET_MODEL_PATH"],
+            threshold=app.config["LIVENESS_THRESHOLD"],
+            window_frames=app.config["LIVENESS_WINDOW_FRAMES"],
+            min_samples=app.config["LIVENESS_MIN_SAMPLES"],
+            crop_scale=app.config["LIVENESS_CROP_SCALE"],
+            real_class_idx=app.config["LIVENESS_REAL_CLASS_IDX"],
+            use_cuda=app.config["USE_CUDA"],
         )
+        face_embedder.init_model(
+            model_path=app.config["MOBILEFACENET_MODEL_PATH"],
+            dim=app.config["EMBEDDING_DIM"],
+            max_batch_size=app.config["EMBED_BATCH_SIZE"],
+            max_wait_ms=app.config["EMBED_MAX_WAIT_MS"],
+            use_cuda=app.config["USE_CUDA"],
+        )
+    except FileNotFoundError as exc:
+        app.logger.warning("AI models not loaded yet: %s", exc)
     except FileNotFoundError as exc:
         app.logger.warning("AI models not loaded yet: %s", exc)
