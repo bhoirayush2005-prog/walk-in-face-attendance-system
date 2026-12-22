@@ -60,14 +60,21 @@ class RedisFaceStore:
         self._vote_m = vote_m
         self._cooldown_sec = cooldown_sec
 
-        self._pool = redis.ConnectionPool.from_url(
+        pool = redis.ConnectionPool.from_url(
             redis_url,
             max_connections=max_connections,
             decode_responses=False,  # Required for raw float32 vector blobs
         )
-        self.client = redis.Redis(connection_pool=self._pool)
-        self.client.ping()
-        self.ensure_index()
+        client = redis.Redis(connection_pool=pool)
+        try:
+            client.ping()
+            self._pool = pool
+            self.client = client
+            self.ensure_index()
+        except Exception:
+            self._pool = None
+            self.client = None
+            raise
 
     @property
     def is_ready(self):
