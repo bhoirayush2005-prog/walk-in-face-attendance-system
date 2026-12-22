@@ -41,18 +41,19 @@
     </div>
 
     {# Live camera and check-in panel #}
-    <div class="lw" id="live" data-url="{{ url_for('process_frame') }}">
-        {# Camera verification #}
+    
+    <div class="lw" id="live" data-status-url="{{ url_for('live_status') }}">
+        {# Backend USB camera MJPEG feed #}
         <div class="card" style="overflow:hidden">
-            <div class="cam" data-cam style="border-radius:0">
+            <div class="cam" style="border-radius:0;background:#111">
                 <div class="badge">
                     <span class="dot"></span>
-                    Camera active
+                    USB Camera active
                 </div>
                 <div class="match hide" id="mt">
                     <span id="ml"></span>
                 </div>
-                <span class="nocam">Starting camera…</span>
+                <img src="{{ url_for('video_feed') }}" alt="Live attendance feed" style="width:100%;height:100%;object-fit:cover">
             </div>
 
             <div class="row" style="gap:16px;padding:20px 24px" aria-live="polite">
