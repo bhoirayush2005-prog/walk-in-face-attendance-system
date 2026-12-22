@@ -59,3 +59,18 @@ class FrameRingBuffer:
             return self._dropped_stale
 
 
+class CameraStreamProducer:
+    """Reads 1080p 30-60fps frames via ADB/scrcpy/DroidCam in a background thread."""
+
+    def __init__(self, source=0, width=1920, height=1080, fps=30, maxlen=2, max_age_ms=180):
+        self.source = source
+        self.width = width
+        self.height = height
+        self.fps = fps
+        self.buffer = FrameRingBuffer(maxlen=maxlen, max_age_ms=max_age_ms)
+        self._stop_event = threading.Event()
+        self._thread = None
+        self._frame_id = 0
+        self.is_connected = False
+
+   
