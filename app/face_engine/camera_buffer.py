@@ -30,4 +30,32 @@ class FrameRingBuffer:
             self._buf.append((frame, ts, frame_id))
             self._cond.notify()
 
-   
+    def get_latest(self, timeout=0.5):
+        """Return (frame, captured_at_monotonic, frame_id) or None on timeout."""
+        deadline = time.monotonic() + timeout
+        with self._cond:
+            while not self._buf:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return None
+                self._cond.wait(timeout=remaining)
+
+            now = time.monotonic()
+            # Always jump straight to the newest frame and discard older queued frames
+            frame, ts, frame_id = self._buf[-1]
+            discarded = len(self._buf) - 1
+            self._buf.clear()
+            if discarded > 0:
+                self._dropped_stale += discarded
+
+            if (now - ts) > self._max_age_sec:
+                self._dropped_stale += 1
+                return None
+            return frame, ts, frame_id
+
+    @property
+    def dropped_stale(self):
+        with self._cond:
+            return self._dropped_stale
+
+
