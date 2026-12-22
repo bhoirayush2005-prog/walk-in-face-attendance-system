@@ -23,6 +23,9 @@ from flask import (
 from app.extensions import db
 from app.face_engine.cache import face_cache
 from app.face_engine.detector import face_engine
+from app.face_engine.embedder import face_embedder
+from app.face_engine.liveness import liveness_checker
+from app.face_engine.pipeline import attendance_pipeline
 from app.models import AttendanceLog, FaceEncoding, LiveSession, User
 from app.utils.decorators import admin_required
 from app.utils.reports import build_excel_report, build_pdf_report
