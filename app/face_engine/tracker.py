@@ -59,4 +59,10 @@ class FaceTracker:
             return
         self._redis.set(self._cache_key(track_id), str(student_id), ex=self._cache_ttl_sec)
 
-   
+    def is_inside_roi(self, bbox, frame_w, frame_h):
+        x1, y1, x2, y2 = self._roi_norm
+        cx = (bbox[0] + bbox[2]) * 0.5 / float(frame_w)
+        cy = (bbox[1] + bbox[3]) * 0.5 / float(frame_h)
+        return (x1 <= cx <= x2) and (y1 <= cy <= y2)
+
+    
