@@ -98,4 +98,31 @@ class CameraStreamProducer:
         cap.set(cv2.CAP_PROP_FPS, self.fps)
         return cap
 
-   
+    def _run(self):
+        cap = None
+        try:
+            while not self._stop_event.is_set():
+                if cap is None or not cap.isOpened():
+                    self.is_connected = False
+                    cap = self._open_capture()
+                    if cap is None:
+                        logger.warning("Camera source %r unavailable; retrying in 1s", self.source)
+                        time.sleep(1.0)
+                        continue
+                    self.is_connected = True
+                    logger.info("Connected to camera source %r", self.source)
+
+                ok, frame = cap.read()
+                if not ok or frame is None:
+                    self.is_connected = False
+                    cap.release()
+                    cap = None
+                    time.sleep(0.2)
+                    continue
+
+                self._frame_id += 1
+                self.buffer.push(frame, self._frame_id)
+        finally:
+            if cap is not None:
+                cap.release()
+            self.is_connected = False
