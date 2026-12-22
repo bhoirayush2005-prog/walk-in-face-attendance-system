@@ -73,4 +73,13 @@ class CameraStreamProducer:
         self._frame_id = 0
         self.is_connected = False
 
-   
+    def start(self):
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop_event.clear()
+        self._thread = threading.Thread(
+            target=self._run, name="camera-producer", daemon=True
+        )
+        self._thread.start()
+
+  
