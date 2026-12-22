@@ -38,3 +38,19 @@ class TrackEmbeddingBuffer:
         self._pool.pop(track_id, None)
 
 
+class BatchedMobileFaceNet:
+    """Decouples tracking from inference via a background micro-batch worker."""
+
+    def __init__(self, dim=512, max_batch_size=16, max_wait_ms=10):
+        self.dim = dim
+        self.max_batch_size = max_batch_size
+        self.max_wait_sec = max_wait_ms / 1000.0
+        self._session = None
+        self._input_name = None
+        self._queue = queue.Queue(maxsize=256)
+        self._stop_event = threading.Event()
+        self._worker = None
+        self.last_batch_ms = 0.0
+        self.last_batch_size = 0
+
+   
