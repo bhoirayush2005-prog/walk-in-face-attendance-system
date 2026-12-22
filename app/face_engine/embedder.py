@@ -53,4 +53,27 @@ class BatchedMobileFaceNet:
         self.last_batch_ms = 0.0
         self.last_batch_size = 0
 
-   
+    def init_model(self, model_path, dim=512, max_batch_size=16, max_wait_ms=10, use_cuda=True):
+        if not os.path.exists(model_path):
+            raise FileNotFoundError(
+                f"Missing MobileFaceNet model: {model_path}. Place w600k_mbf.onnx inside models/."
+            )
+        self.dim = dim
+        self.max_batch_size = max_batch_size
+        self.max_wait_sec = max_wait_ms / 1000.0
+
+        available = ort.get_available_providers()
+        providers = (
+            ["CUDAExecutionProvider", "CPUExecutionProvider"]
+            if use_cuda and "CUDAExecutionProvider" in available
+            else ["CPUExecutionProvider"]
+        )
+        sess_opts = ort.SessionOptions()
+        sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        self._session = ort.InferenceSession(
+            model_path, sess_options=sess_opts, providers=providers
+        )
+        self._input_name = self._session.get_inputs()[0].name
+        self.start()
+
+  
