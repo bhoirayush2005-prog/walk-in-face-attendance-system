@@ -76,4 +76,30 @@ class BatchedMobileFaceNet:
         self._input_name = self._session.get_inputs()[0].name
         self.start()
 
+    @property
+    def is_ready(self):
+        return self._session is not None
+
+    def start(self):
+        if self._worker and self._worker.is_alive():
+            return
+        self._stop_event.clear()
+        self._worker = threading.Thread(
+            target=self._batch_loop, name="mobilefacenet-batcher", daemon=True
+        )
+        self._worker.start()
+
+    def stop(self):
+        self._stop_event.set()
+        if self._worker and self._worker.is_alive():
+            self._worker.join(timeout=2.0)
+
+    @staticmethod
+    def _preprocess(aligned_112):
+        if aligned_112.shape[:2] != (112, 112):
+            aligned_112 = cv2.resize(aligned_112, (112, 112))
+        rgb = cv2.cvtColor(aligned_112, cv2.COLOR_BGR2RGB).astype(np.float32)
+        rgb = (rgb - 127.5) / 127.5
+        return rgb.transpose(2, 0, 1)  # CHW
+
   
