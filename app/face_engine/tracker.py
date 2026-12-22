@@ -45,3 +45,13 @@ class FaceTracker:
 
     def _cache_key(self, track_id):
         return f"track:{self._camera_id}:{track_id}"
+
+    def get_cached_student(self, track_id):
+        if self._redis is None:
+            return None
+        raw = self._redis.get(self._cache_key(track_id))
+        if raw is None:
+            return None
+        return int(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+
+    
