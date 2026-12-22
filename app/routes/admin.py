@@ -23,6 +23,9 @@ from flask import (
 from app.extensions import db
 from app.face_engine.cache import face_cache
 from app.face_engine.detector import face_engine
+from app.face_engine.embedder import face_embedder
+from app.face_engine.liveness import liveness_checker
+from app.face_engine.pipeline import attendance_pipeline
 from app.models import AttendanceLog, FaceEncoding, LiveSession, User
 from app.utils.decorators import admin_required
 from app.utils.reports import build_excel_report, build_pdf_report
@@ -85,8 +88,8 @@ def _get_today_stats():
     return stats, recent
 
 
-def _parse_encodings(encodings, required, expected_dim=128):
-    """Validate that `encodings` contains at least `required` 128-d float vectors."""
+def _parse_encodings(encodings, required, expected_dim=512):
+    """Validate that `encodings` contains at least `required` 512-d float vectors."""
     if not isinstance(encodings, list) or len(encodings) < required:
         return None, f"Please capture all {required} face samples."
 
@@ -190,7 +193,7 @@ def register_admin_routes(app):
             db.session.commit()
 
             # Refresh the RAM cache immediately so the student can walk in right now!
-            face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
+            face_cache.sync_user_vectors(student, cleaned_vectors)
 
             return jsonify(
                 status="ok",
@@ -216,10 +219,11 @@ def register_admin_routes(app):
         data = request.get_json(silent=True) or {}
         image_data = data.get("image")
 
-        status, encoding = face_engine.extract_for_registration(image_data)
-        if status == "ok":
-            return jsonify(status="ok", encoding=encoding)
-        return jsonify(status=status)
+        status, encoding = face_engine.extract_for_registration(
+    image_data,
+    embedder=face_embedder,
+    liveness_checker=liveness_checker if current_app.config["REQUIRE_PASSIVE_LIVENESS"] else None,
+)
 
     @app.route("/admin/save-encoding", methods=["POST"])
     @admin_required
@@ -246,7 +250,7 @@ def register_admin_routes(app):
         _save_user_encodings(student.id, cleaned_vectors)
 
         db.session.commit()
-        face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
+        face_cache.sync_user_vectors(student, cleaned_vectors)
 
         return jsonify(status="ok")
 
@@ -548,6 +552,9 @@ def register_admin_routes(app):
         )
         db.session.add(new_session)
         db.session.commit()
+        face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
+        face_cache.reload_today_attendance(db.session, AttendanceLog, User)
+        attendance_pipeline.start(current_app.config, new_session.id)
 
         # Make sure RAM caches are fresh before the camera turns on
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
@@ -562,5 +569,6 @@ def register_admin_routes(app):
             {"is_active": False, "ended_at": datetime.now()}
         )
         db.session.commit()
+        attendance_pipeline.stop()
         flash("Session ended.", "success")
         return redirect(url_for("admin_dashboard"))

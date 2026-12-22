@@ -1,120 +1,307 @@
 """
-Step 5: Fast in-memory cache for registered face encodings and today's attendance.
-
-Why this makes attendance super fast:
-- Instead of asking the database for every student's face on every camera frame,
-  we keep all active students' face vectors in one NumPy matrix inside RAM.
-- Matching one camera face against 1,000+ students takes less than 0.5 milliseconds.
-- Whenever an admin adds, edits, re-captures, or deactivates a student,
-  we immediately refresh this cache so RAM and database always match.
+Stage 6: Redis Stack / Redis 8 Vector Search (FLAT / HNSW with IP metric on
+512-D L2-normalized float32 blobs), N-of-M consensus voting, and atomic
+SET cooldown:{camera_id}:{user_id} 1 EX 300 NX locks.
 """
 
+from collections import deque
 from datetime import date
 import json
+import logging
 import threading
+import time
 
 import numpy as np
+import redis
+
+logger = logging.getLogger(__name__)
 
 
-class FaceEncodingCache:
-    """Thread-safe RAM cache holding normalized 128-d face vectors and today's check-ins."""
+class RedisFaceStore:
+    """Thread-safe RediSearch vector store + today's dashboard check-in cache."""
 
-    def __init__(self, dim=128):
+    def __init__(self, dim=512):
         self._dim = dim
         self._lock = threading.RLock()
+        self._pool = None
+        self.client = None
+        self._index_name = "idx:face_emb"
+        self._prefix = "face:emb:"
+        self._index_type = "FLAT"
+        self._vote_n = 3
+        self._vote_m = 5
+        self._cooldown_sec = 300
 
-        # Matrix of shape (total_samples, 128), each row already scaled to length 1
-        self._matrix = np.empty((0, dim), dtype=np.float32)
-        # Parallel list: row i in _matrix belongs to _meta[i]
-        self._meta = []
-        # Fast lookup table for today's check-ins: {user_id: "09:05 AM"}
+        # Track-level N-of-M voting history: {track_id: deque[user_id_or_None]}
+        self._votes = {}
+
+        # Today's attendance counters for fast admin dashboard/live display
         self._marked_date = date.today()
         self._marked_today = {}
         self._late_today_ids = set()
 
+    def init_redis(
+        self,
+        redis_url,
+        max_connections=20,
+        index_name="idx:face_emb",
+        prefix="face:emb:",
+        index_type="FLAT",
+        dim=512,
+        vote_n=3,
+        vote_m=5,
+        cooldown_sec=300,
+    ):
+        self._dim = dim
+        self._index_name = index_name
+        self._prefix = prefix
+        self._index_type = index_type.upper()
+        self._vote_n = vote_n
+        self._vote_m = vote_m
+        self._cooldown_sec = cooldown_sec
+
+        self._pool = redis.ConnectionPool.from_url(
+            redis_url,
+            max_connections=max_connections,
+            decode_responses=False,  # Required for raw float32 vector blobs
+        )
+        self.client = redis.Redis(connection_pool=self._pool)
+        self.client.ping()
+        self.ensure_index()
+
+    @property
+    def is_ready(self):
+        return self.client is not None
+
+    def ensure_index(self):
+        """Create RediSearch HASH vector index if it does not exist yet."""
+        try:
+            self.client.execute_command("FT.INFO", self._index_name)
+            return
+        except redis.ResponseError:
+            pass
+
+        if self._index_type == "HNSW":
+            vec_args = [
+                "HNSW", "10",
+                "TYPE", "FLOAT32",
+                "DIM", str(self._dim),
+                "DISTANCE_METRIC", "IP",
+                "M", "16",
+                "EF_CONSTRUCTION", "200",
+            ]
+        else:
+            vec_args = [
+                "FLAT", "6",
+                "TYPE", "FLOAT32",
+                "DIM", str(self._dim),
+                "DISTANCE_METRIC", "IP",
+            ]
+
+        self.client.execute_command(
+            "FT.CREATE", self._index_name,
+            "ON", "HASH",
+            "PREFIX", "1", self._prefix,
+            "SCHEMA",
+            "user_id", "TAG",
+            "name", "TEXT",
+            "roll_no", "TAG",
+            "division", "TAG",
+            "vector", "VECTOR", *vec_args,
+        )
+        logger.info("Created RediSearch index %s (%s, DIM=%d)", self._index_name, self._index_type, self._dim)
+
+    def _norm_bytes(self, vec):
+        arr = np.asarray(vec, dtype=np.float32)
+        if arr.shape != (self._dim,):
+            return None
+        norm = float(np.linalg.norm(arr))
+        if norm <= 0.0:
+            return None
+        return (arr / norm).astype(np.float32).tobytes()
+
     def reload_faces_from_db(self, db_session, User, FaceEncoding):
-        """
-        Read all ACTIVE students and their face vectors from the database into RAM.
-        Call this once on startup and after any student change.
-        """
+        """Rebuild all active student vectors in Redis from SQL."""
+        if not self.is_ready:
+            return
         rows = (
             db_session.query(
-                User.id,
-                User.name,
-                User.roll_no,
-                User.division,
-                FaceEncoding.vector_json,
+                User.id, User.name, User.roll_no, User.division, FaceEncoding.id, FaceEncoding.vector_json
             )
             .join(FaceEncoding, FaceEncoding.user_id == User.id)
             .filter(User.is_active_student.is_(True))
             .all()
         )
 
-        vectors = []
-        meta = []
+        # Remove stale keys first
+        existing = list(self.client.scan_iter(match=f"{self._prefix}*", count=500))
+        pipe = self.client.pipeline(transaction=False)
+        for key in existing:
+            pipe.delete(key)
 
-        for user_id, name, roll_no, division, vec_json in rows:
-            # Turn the JSON text back into a tiny float32 array
-            vec = np.asarray(json.loads(vec_json), dtype=np.float32)
-            if vec.shape != (self._dim,):
+        for user_id, name, roll_no, division, enc_id, vec_json in rows:
+            blob = self._norm_bytes(json.loads(vec_json))
+            if blob is None:
                 continue
-
-            # Scale vector to unit length so cosine similarity = simple dot product
-            norm = float(np.linalg.norm(vec))
-            if norm <= 0.0:
-                continue
-
-            vectors.append(vec / norm)
-            meta.append(
-                {
-                    "user_id": user_id,
+            key = f"{self._prefix}{user_id}:{enc_id}"
+            pipe.hset(
+                key,
+                mapping={
+                    "user_id": str(user_id),
                     "name": name,
                     "roll_no": roll_no,
                     "division": division,
-                }
+                    "vector": blob,
+                },
             )
+        pipe.execute()
 
-        new_matrix = (
-            np.vstack(vectors).astype(np.float32)
-            if vectors
-            else np.empty((0, self._dim), dtype=np.float32)
-        )
+    def sync_user_vectors(self, user, encodings_list):
+        """Upsert one student's vectors in Redis after registration or re-capture."""
+        if not self.is_ready:
+            return
+        self.delete_user_vectors(user.id)
+        if not user.is_active_student:
+            return
+        pipe = self.client.pipeline(transaction=False)
+        for idx, vec in enumerate(encodings_list):
+            blob = self._norm_bytes(vec)
+            if blob is None:
+                continue
+            pipe.hset(
+                f"{self._prefix}{user.id}:{idx}",
+                mapping={
+                    "user_id": str(user.id),
+                    "name": user.name,
+                    "roll_no": user.roll_no,
+                    "division": user.division,
+                    "vector": blob,
+                },
+            )
+        pipe.execute()
 
-        # Swap both references together inside the lock so live frames stay safe
-        with self._lock:
-            self._matrix = new_matrix
-            self._meta = meta
+    def delete_user_vectors(self, user_id):
+        if not self.is_ready:
+            return
+        keys = list(self.client.scan_iter(match=f"{self._prefix}{user_id}:*", count=50))
+        if keys:
+            self.client.delete(*keys)
+
+    @staticmethod
+    def _parse_knn_reply(reply, threshold, margin):
+        # Reply format: [total_count, doc_id_1, [k, v, ...], doc_id_2, [k, v, ...]]
+        if not reply or reply[0] == 0:
+            return None, 0.0
+
+        best_per_user = {}
+        for i in range(1, len(reply), 2):
+            raw_fields = reply[i + 1]
+            doc = {
+                raw_fields[j].decode("utf-8"): raw_fields[j + 1]
+                for j in range(0, len(raw_fields), 2)
+            }
+            uid = int(doc["user_id"].decode("utf-8"))
+            dist = float(doc["dist"].decode("utf-8"))
+            sim = 1.0 - dist  # IP metric on unit vectors => cosine similarity
+            if uid not in best_per_user or sim > best_per_user[uid][0]:
+                best_per_user[uid] = (
+                    sim,
+                    {
+                        "user_id": uid,
+                        "name": doc["name"].decode("utf-8"),
+                        "roll_no": doc["roll_no"].decode("utf-8"),
+                        "division": doc["division"].decode("utf-8"),
+                    },
+                )
+
+        ranked = sorted(best_per_user.values(), key=lambda x: x[0], reverse=True)
+        top_sim, top_info = ranked[0]
+        if top_sim < threshold:
+            return None, 0.0
+        if len(ranked) > 1 and (top_sim - ranked[1][0]) < margin:
+            return None, 0.0
+
+        confidence_pct = round(min(99.9, max(50.0, top_sim * 100.0)), 1)
+        return top_info, confidence_pct
+
+    def search_batch(self, query_vecs, threshold=0.52, margin=0.06, top_k=5):
+        """
+        Execute batched FT.SEARCH DIALECT 2 KNN queries over a Redis pipeline.
+        Returns (list_of_(match_info_or_None, confidence_pct), elapsed_ms).
+        """
+        if not self.is_ready or not query_vecs:
+            return [(None, 0.0)] * len(query_vecs), 0.0
+
+        t0 = time.perf_counter()
+        pipe = self.client.pipeline(transaction=False)
+        valid_mask = []
+        for vec in query_vecs:
+            blob = self._norm_bytes(vec)
+            if blob is None:
+                valid_mask.append(False)
+                continue
+            valid_mask.append(True)
+            pipe.execute_command(
+                "FT.SEARCH",
+                self._index_name,
+                f"*=>[KNN {top_k} @vector $vec AS dist]",
+                "PARAMS", "2", "vec", blob,
+                "SORTBY", "dist", "ASC",
+                "RETURN", "5", "user_id", "name", "roll_no", "division", "dist",
+                "DIALECT", "2",
+            )
+        replies = iter(pipe.execute())
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+        results = []
+        for ok in valid_mask:
+            if not ok:
+                results.append((None, 0.0))
+            else:
+                results.append(self._parse_knn_reply(next(replies), threshold, margin))
+        return results, elapsed_ms
+
+    def record_vote(self, track_id, match_info):
+        """Require N-of-M consistent top-1 matches before confirming identity."""
+        uid = match_info["user_id"] if match_info else None
+        dq = self._votes.setdefault(track_id, deque(maxlen=self._vote_m))
+        dq.append(uid)
+        if uid is None:
+            return False
+        return sum(1 for v in dq if v == uid) >= self._vote_n
+
+    def acquire_cooldown(self, camera_id, user_id):
+        """Atomic lock preventing duplicate attendance triggers across cameras/threads."""
+        key = f"cooldown:{camera_id}:{user_id}"
+        return bool(self.client.set(key, b"1", ex=self._cooldown_sec, nx=True))
+
+    def clear_track_votes(self, track_id):
+        self._votes.pop(track_id, None)
+
+    # --- Dashboard / today's count compatibility helpers (used by admin.py) ---
 
     def reload_today_attendance(self, db_session, AttendanceLog, User=None):
-        """Load active students who already marked attendance today into RAM."""
         today = date.today()
         query = db_session.query(
             AttendanceLog.user_id,
             AttendanceLog.check_in_time,
             AttendanceLog.status,
         ).filter(AttendanceLog.attendance_date == today)
-
         if User is not None:
             query = query.join(User, User.id == AttendanceLog.user_id).filter(
                 User.is_active_student.is_(True)
             )
-
-        logs = query.all()
-
-        marked = {}
-        late_ids = set()
-        for user_id, check_time, status in logs:
+        marked, late_ids = {}, set()
+        for user_id, check_time, status in query.all():
             marked[user_id] = check_time.strftime("%I:%M %p")
             if status == "late":
                 late_ids.add(user_id)
-
         with self._lock:
             self._marked_date = today
             self._marked_today = marked
             self._late_today_ids = late_ids
 
     def _ensure_current_day(self):
-        """If midnight passed while server stayed running, clear yesterday's RAM set."""
         today = date.today()
         if self._marked_date != today:
             self._marked_date = today
@@ -122,13 +309,11 @@ class FaceEncodingCache:
             self._late_today_ids = set()
 
     def get_marked_time(self, user_id):
-        """Return formatted check-in time if user already marked today, else None."""
         with self._lock:
             self._ensure_current_day()
             return self._marked_today.get(user_id)
 
     def mark_user_today(self, user_id, time_str, is_late):
-        """Record a successful check-in in RAM and return updated (present, late) counts."""
         with self._lock:
             self._ensure_current_day()
             self._marked_today[user_id] = time_str
@@ -137,61 +322,9 @@ class FaceEncodingCache:
             return len(self._marked_today), len(self._late_today_ids)
 
     def get_today_counts(self):
-        """Return (total_present_including_late, late_only) from RAM."""
         with self._lock:
             self._ensure_current_day()
             return len(self._marked_today), len(self._late_today_ids)
 
-    def find_best_match(self, query_vec, threshold=0.42, margin=0.06):
-        """
-        Compare one live face vector against every cached pose vector at once.
 
-        Returns:
-            (student_meta_dict, match_percentage) if confident match, else (None, 0.0)
-        """
-        vec = np.asarray(query_vec, dtype=np.float32)
-        norm = float(np.linalg.norm(vec))
-        if norm <= 0.0:
-            return None, 0.0
-        vec = vec / norm
-
-        with self._lock:
-            matrix = self._matrix
-            meta = self._meta
-
-        if len(meta) == 0:
-            return None, 0.0
-
-        # Step A: One fast matrix multiplication gives similarity for EVERY stored sample
-        scores = matrix @ vec  # values between -1.0 and 1.0
-
-        # Step B: Keep only the highest pose score per student (so 5 poses help, not hurt)
-        best_per_user = {}
-        for idx, score in enumerate(scores):
-            info = meta[idx]
-            uid = info["user_id"]
-            s = float(score)
-            if uid not in best_per_user or s > best_per_user[uid][0]:
-                best_per_user[uid] = (s, info)
-
-        # Step C: Sort students from highest score to lowest score
-        ranked = sorted(best_per_user.values(), key=lambda item: item[0], reverse=True)
-        best_score, best_info = ranked[0]
-
-        # Reject if even the closest student is below our safety threshold
-        if best_score < threshold:
-            return None, 0.0
-
-        # Reject if the 2nd closest student is almost tied (prevents lookalike mistakes)
-        if len(ranked) > 1:
-            second_score = ranked[1][0]
-            if (best_score - second_score) < margin:
-                return None, 0.0
-
-        # Convert SFace cosine score (~0.42..0.85) into a friendly 0..100% display score
-        confidence_pct = round(min(99.9, max(50.0, best_score * 100.0)), 1)
-        return best_info, confidence_pct
-
-
-# Single shared cache object used across the whole backend
-face_cache = FaceEncodingCache(dim=128)
+face_cache = RedisFaceStore(dim=512)
