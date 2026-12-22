@@ -54,4 +54,9 @@ class FaceTracker:
             return None
         return int(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
 
-    
+    def set_cached_student(self, track_id, student_id):
+        if self._redis is None:
+            return
+        self._redis.set(self._cache_key(track_id), str(student_id), ex=self._cache_ttl_sec)
+
+   
