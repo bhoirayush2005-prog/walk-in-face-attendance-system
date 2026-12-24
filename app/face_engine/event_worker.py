@@ -38,6 +38,9 @@ class AttendanceEventWorker:
         self._feed_lock = threading.Lock()
         self._recent_events = deque(maxlen=20)
 
+    def set_app(self, app):
+        self._app = app
+
     def init_and_start(self, app, redis_client, stream_name, group_name, batch_size=25, block_ms=200):
         self._app = app
         self._redis = redis_client
@@ -66,26 +69,42 @@ class AttendanceEventWorker:
             self._thread.join(timeout=2.0)
 
     def publish(self, match_info, session_id, period_id, camera_id, confidence_pct, cutoff_time):
-        """Hot-path call: non-blocking Redis XADD (microseconds, zero SQL)."""
+        """Hot-path call: non-blocking Redis XADD (microseconds, zero SQL), or direct DB fallback."""
         now = datetime.now()
         att_status = "late" if now.time() > cutoff_time else "present"
         time_str = now.strftime("%I:%M %p")
 
-        self._redis.xadd(
-            self._stream,
-            {
-                "user_id": str(match_info["user_id"]),
-                "name": match_info["name"],
-                "roll_no": match_info["roll_no"],
-                "division": match_info["division"],
-                "session_id": str(session_id or 0),
-                "period_id": str(period_id),
-                "camera_id": camera_id,
-                "confidence": str(confidence_pct),
-                "status": att_status,
-                "captured_at": now.isoformat(),
-            },
-        )
+        if self._redis is not None:
+            self._redis.xadd(
+                self._stream,
+                {
+                    "user_id": str(match_info["user_id"]),
+                    "name": match_info["name"],
+                    "roll_no": match_info["roll_no"],
+                    "division": match_info["division"],
+                    "session_id": str(session_id or 0),
+                    "period_id": str(period_id),
+                    "camera_id": camera_id,
+                    "confidence": str(confidence_pct),
+                    "status": att_status,
+                    "captured_at": now.isoformat(),
+                },
+            )
+        elif self._app is not None:
+            self._batch_upsert(
+                [
+                    {
+                        "user_id": int(match_info["user_id"]),
+                        "attendance_date": now.date(),
+                        "period_id": int(period_id),
+                        "camera_id": camera_id,
+                        "check_in_time": now.time().replace(microsecond=0),
+                        "status": att_status,
+                        "match_confidence": float(confidence_pct),
+                        "created_at": now,
+                    }
+                ]
+            )
 
         # Immediately update in-memory feed & counts for live dashboard UI
         present_count, late_count = face_cache.mark_user_today(

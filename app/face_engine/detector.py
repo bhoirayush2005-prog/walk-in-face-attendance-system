@@ -323,6 +323,9 @@ class SCRFDDetector:
 
         faces = self.detect(bgr_img, min_blur_var=self._min_blur_var, filter_pose=False)
         if len(faces) == 0:
+            raw_faces = self.detect(bgr_img, min_blur_var=0.0, filter_pose=False)
+            if len(raw_faces) > 0:
+                return "blurry", None
             return "no_face", None
         if len(faces) > 1:
             return "multiple_faces", None

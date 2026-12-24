@@ -64,6 +64,9 @@ def build_pdf_report(rows, date_from, date_to, division):
     pdf.add_page()
 
     # Title
+    def _pdf_text(val):
+        return str(val).encode("latin-1", "replace").decode("latin-1")
+
     pdf.set_font("Helvetica", "B", 16)
     pdf.cell(0, 10, "Walk-In Face Attendance Report", new_x="LMARGIN", new_y="NEXT")
 
@@ -71,7 +74,7 @@ def build_pdf_report(rows, date_from, date_to, division):
     pdf.cell(
         0,
         7,
-        f"From: {date_from}   To: {date_to}   Division: {division or 'All'}   Total: {len(rows)}",
+        _pdf_text(f"From: {date_from}   To: {date_to}   Division: {division or 'All'}   Total: {len(rows)}"),
         new_x="LMARGIN",
         new_y="NEXT",
     )
@@ -95,12 +98,12 @@ def build_pdf_report(rows, date_from, date_to, division):
     else:
         for row in rows:
             values = [
-                str(row["name"])[:24],
-                str(row["roll_no"])[:14],
-                str(row["division"])[:14],
-                str(row["date"]),
-                str(row["time"]),
-                str(row["status"]).capitalize(),
+                _pdf_text(row["name"])[:24],
+                _pdf_text(row["roll_no"])[:14],
+                _pdf_text(row["division"])[:14],
+                _pdf_text(row["date"]),
+                _pdf_text(row["time"]),
+                _pdf_text(row["status"]).capitalize(),
             ]
             for val, w in zip(values, col_widths):
                 pdf.cell(w, 8, val, border=1)

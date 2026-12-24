@@ -111,6 +111,7 @@ def create_app(config_class=Config, load_ai_models=True):
 
     @app.errorhandler(500)
     def server_error(_err):
+        db.session.rollback()
         return (
             render_template(
                 "errors/error.html",
@@ -123,12 +124,16 @@ def create_app(config_class=Config, load_ai_models=True):
         )
     with app.app_context():
         db.create_all()
+        _ensure_sqlite_schema(app)
         _seed_default_admin(app)
 
         if load_ai_models:
             _init_ai_models(app)
 
-        # Init Redis vector index + Stage 7 DB worker
+        # Always attach app to event_worker (enables direct DB fallback when Redis is absent)
+        event_worker.set_app(app)
+
+        # Init Redis vector index + Stage 7 DB worker (graceful RAM fallback if Redis is down)
         try:
             face_cache.init_redis(
                 redis_url=app.config["REDIS_URL"],
@@ -141,9 +146,6 @@ def create_app(config_class=Config, load_ai_models=True):
                 vote_m=app.config["VOTE_M"],
                 cooldown_sec=app.config["ATTENDANCE_COOLDOWN_SEC"],
             )
-            face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
-            face_cache.reload_today_attendance(db.session, AttendanceLog, User)
-
             event_worker.init_and_start(
                 app=app,
                 redis_client=face_cache.client,
@@ -153,9 +155,66 @@ def create_app(config_class=Config, load_ai_models=True):
                 block_ms=app.config["EVENT_BLOCK_MS"],
             )
         except Exception as exc:
-            app.logger.warning("Redis/event_worker not connected yet: %s", exc)
+            app.logger.warning(
+                "Redis unavailable (%s). Using in-memory vector cache & direct DB fallback.",
+                exc,
+            )
+
+        # Always preload active faces and today's attendance into Redis or RAM cache
+        face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
+        face_cache.reload_today_attendance(db.session, AttendanceLog, User)
 
     return app
+
+
+def _ensure_sqlite_schema(app):
+    """Upgrade legacy SQLite attendance_logs table missing period_id/camera_id."""
+    if db.engine.dialect.name != "sqlite":
+        return
+
+    with db.engine.begin() as conn:
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(attendance_logs)")}
+        if not cols or {"period_id", "camera_id"}.issubset(cols):
+            return
+
+        app.logger.info("Migrating legacy attendance_logs table to include period_id and camera_id...")
+        conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        try:
+            conn.exec_driver_sql(
+                """
+                CREATE TABLE attendance_logs_new (
+                    id INTEGER NOT NULL PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    attendance_date DATE NOT NULL,
+                    period_id INTEGER NOT NULL DEFAULT 1,
+                    camera_id VARCHAR(64) NOT NULL DEFAULT 'cam_door_1',
+                    check_in_time TIME NOT NULL,
+                    status VARCHAR(16) NOT NULL DEFAULT 'present',
+                    match_confidence FLOAT,
+                    created_at DATETIME NOT NULL,
+                    CONSTRAINT uq_user_date_period UNIQUE (user_id, attendance_date, period_id),
+                    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+                )
+                """
+            )
+            period_expr = "period_id" if "period_id" in cols else "1"
+            camera_expr = "camera_id" if "camera_id" in cols else "'cam_door_1'"
+            conn.exec_driver_sql(
+                f"""
+                INSERT INTO attendance_logs_new
+                    (id, user_id, attendance_date, period_id, camera_id, check_in_time, status, match_confidence, created_at)
+                SELECT
+                    id, user_id, attendance_date, {period_expr}, {camera_expr}, check_in_time, status, match_confidence, created_at
+                FROM attendance_logs
+                """
+            )
+            conn.exec_driver_sql("DROP TABLE attendance_logs")
+            conn.exec_driver_sql("ALTER TABLE attendance_logs_new RENAME TO attendance_logs")
+            conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_attendance_logs_user_id ON attendance_logs (user_id)")
+            conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_attendance_logs_attendance_date ON attendance_logs (attendance_date)")
+            conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_attendance_logs_period_id ON attendance_logs (period_id)")
+        finally:
+            conn.exec_driver_sql("PRAGMA foreign_keys=ON")
 
 
 def _seed_default_admin(app):
@@ -203,5 +262,5 @@ def _init_ai_models(app):
             max_wait_ms=app.config["EMBED_MAX_WAIT_MS"],
             use_cuda=app.config["USE_CUDA"],
         )
-    except FileNotFoundError as exc:
+    except Exception as exc:
         app.logger.warning("AI models not loaded yet: %s", exc)

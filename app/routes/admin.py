@@ -173,7 +173,9 @@ def register_admin_routes(app):
                 return jsonify(status="error", errors=errors)
 
             required = current_app.config["REQUIRED_FACE_SAMPLES"]
-            cleaned_vectors, enc_err = _parse_encodings(encodings, required)
+            cleaned_vectors, enc_err = _parse_encodings(
+                encodings, required, expected_dim=current_app.config["EMBEDDING_DIM"]
+            )
             if enc_err:
                 return jsonify(status="error", message=enc_err)
 
@@ -244,7 +246,9 @@ def register_admin_routes(app):
         if not student:
             return jsonify(status="error", message="Student not found."), 404
 
-        cleaned_vectors, enc_err = _parse_encodings(encodings, required)
+        cleaned_vectors, enc_err = _parse_encodings(
+            encodings, required, expected_dim=current_app.config["EMBEDDING_DIM"]
+        )
         if enc_err:
             return jsonify(status="error", message=enc_err)
 
@@ -559,7 +563,7 @@ def register_admin_routes(app):
         # Make sure Redis caches are fresh before the camera turns on
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
         face_cache.reload_today_attendance(db.session, AttendanceLog, User)
-        attendance_pipeline.start(current_app.config, new_session.id)
+        attendance_pipeline.start(dict(current_app.config), new_session.id)
 
         return redirect(url_for("admin_live"))
 
