@@ -1,10 +1,67 @@
+# Python bytecode & caches
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
 .venv/
 venv/
 env/
+ENV/
+
+# Secrets, environment files & API keys (keep .env.example!)
 .env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+secrets.json
+secrets.yaml
+secrets.yml
+credentials.json
+service-account*.json
+firebase-adminsdk*.json
+*token*.json
+
+# Local databases, WAL/SHM journals & dumps
 instance/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+
+# Logs & runtime files
+logs/
+*.log
+*.pid
+
+# Generated reports & temporary uploads
+exports/
+reports/
+uploads/
+tmp/
+*.xlsx
+*.csv
+
+# Redis local dumps
+dump.rdb
+appendonly.aof
+
+# IDEs & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
 .DS_Store
 Thumbs.db
+desktop.ini

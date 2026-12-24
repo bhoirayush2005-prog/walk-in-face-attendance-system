@@ -44,6 +44,8 @@ document.querySelectorAll('.capture').forEach(root => {
     no_face: 'No face detected. Move closer and face the camera.',
     multiple_faces: 'More than one face in view. Only the student should be in frame.',
     blurry: 'Image is too blurry. Hold steady and ensure good lighting.',
+    bad_pose: 'Head angle is too extreme. Look closer to the camera.',
+    spoof: 'Live face check failed. Use a real face (no photo or screen).',
     error: 'Capture failed. Please try again.',
   };
 

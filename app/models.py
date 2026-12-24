@@ -130,6 +130,12 @@ class AttendanceLog(db.Model):
     )
     attendance_date = db.Column(db.Date, default=date.today, nullable=False, index=True)
     period_id = db.Column(db.Integer, nullable=False, default=1, index=True)
+    session_id = db.Column(
+        db.Integer,
+        db.ForeignKey("live_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     camera_id = db.Column(db.String(64), nullable=False, default="cam_door_1")
     check_in_time = db.Column(db.Time, nullable=False)
     status = db.Column(db.String(16), nullable=False, default="present")

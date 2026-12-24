@@ -25,5 +25,5 @@ if __name__ == "__main__":
         f"| password: {app.config['DEFAULT_ADMIN_PASSWORD']}"
     )
 
-    # 1 process + 4 threads keeps the RAM face cache shared and fast
-    serve(app, host=host, port=port, threads=4)
+    # 1 process + 16 threads keeps shared state in RAM while supporting MJPEG streams
+    serve(app, host=host, port=port, threads=16)
