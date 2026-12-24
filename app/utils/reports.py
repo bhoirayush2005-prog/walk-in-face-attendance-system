@@ -10,6 +10,14 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
 
+def _excel_safe(val):
+    """Neutralize spreadsheet formula injection (CWE-1236)."""
+    text = str(val)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
+
+
 def build_excel_report(rows, date_from, date_to, division):
     """Create an Excel (.xlsx) file from attendance rows and return its bytes."""
     wb = Workbook()
@@ -19,7 +27,7 @@ def build_excel_report(rows, date_from, date_to, division):
     # Title rows at the top
     ws.append(["Walk-In Face Attendance Report"])
     ws["A1"].font = Font(size=14, bold=True)
-    ws.append([f"Date Range: {date_from} to {date_to}", f"Division: {division or 'All'}"])
+    ws.append([f"Date Range: {date_from} to {date_to}", f"Division: {_excel_safe(division or 'All')}"])
     ws.append([])
 
     # Table header
@@ -37,12 +45,12 @@ def build_excel_report(rows, date_from, date_to, division):
     # Data rows
     for row in rows:
         ws.append([
-            row["name"],
-            row["roll_no"],
-            row["division"],
-            row["date"],
-            row["time"],
-            row["status"].capitalize(),
+            _excel_safe(row["name"]),
+            _excel_safe(row["roll_no"]),
+            _excel_safe(row["division"]),
+            _excel_safe(row["date"]),
+            _excel_safe(row["time"]),
+            _excel_safe(str(row["status"]).capitalize()),
         ])
 
     # Set clean column widths

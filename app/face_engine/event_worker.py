@@ -97,6 +97,7 @@ class AttendanceEventWorker:
                         "user_id": int(match_info["user_id"]),
                         "attendance_date": now.date(),
                         "period_id": int(period_id),
+                        "session_id": int(session_id) if session_id else None,
                         "camera_id": camera_id,
                         "check_in_time": now.time().replace(microsecond=0),
                         "status": att_status,
@@ -173,11 +174,14 @@ class AttendanceEventWorker:
                     for msg_id, fields in entries:
                         msg_ids.append(msg_id)
                         captured = datetime.fromisoformat(fields[b"captured_at"].decode("utf-8"))
+                        raw_session = fields.get(b"session_id", b"0")
+                        sess_val = int(raw_session) if raw_session else 0
                         rows.append(
                             {
                                 "user_id": int(fields[b"user_id"]),
                                 "attendance_date": captured.date(),
                                 "period_id": int(fields[b"period_id"]),
+                                "session_id": sess_val if sess_val > 0 else None,
                                 "camera_id": fields[b"camera_id"].decode("utf-8"),
                                 "check_in_time": captured.time().replace(microsecond=0),
                                 "status": fields[b"status"].decode("utf-8"),
