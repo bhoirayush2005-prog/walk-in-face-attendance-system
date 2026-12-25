@@ -42,25 +42,25 @@ class AttendancePipeline:
         if self.is_running:
             self._session_id = session_id
             return
-        self._cfg = config
+        self._cfg = dict(config)
         self._session_id = session_id
 
         self._producer = CameraStreamProducer(
-            source=config["CAMERA_SOURCE"],
-            width=config["CAMERA_WIDTH"],
-            height=config["CAMERA_HEIGHT"],
-            fps=config["CAMERA_FPS"],
-            maxlen=config["FRAME_BUFFER_SIZE"],
-            max_age_ms=config["FRAME_MAX_AGE_MS"],
+            source=self._cfg["CAMERA_SOURCE"],
+            width=self._cfg["CAMERA_WIDTH"],
+            height=self._cfg["CAMERA_HEIGHT"],
+            fps=self._cfg["CAMERA_FPS"],
+            maxlen=self._cfg["FRAME_BUFFER_SIZE"],
+            max_age_ms=self._cfg["FRAME_MAX_AGE_MS"],
         )
         self._tracker = FaceTracker(
             redis_client=face_cache.client,
-            camera_id=config["CAMERA_ID"],
-            roi_norm=config["ENTRY_ROI_NORM"],
-            min_dwell_frames=config["ROI_MIN_DWELL_FRAMES"],
-            cache_ttl_sec=config["REDIS_TRACK_CACHE_TTL_SEC"],
+            camera_id=self._cfg["CAMERA_ID"],
+            roi_norm=self._cfg["ENTRY_ROI_NORM"],
+            min_dwell_frames=self._cfg["ROI_MIN_DWELL_FRAMES"],
+            cache_ttl_sec=self._cfg["REDIS_TRACK_CACHE_TTL_SEC"],
         )
-        self._embed_pool = TrackEmbeddingBuffer(max_items=config["TRACK_EMBED_POOL_SIZE"])
+        self._embed_pool = TrackEmbeddingBuffer(max_items=self._cfg["TRACK_EMBED_POOL_SIZE"])
         self._producer.start()
 
         self._stop_event.clear()
@@ -74,6 +74,9 @@ class AttendancePipeline:
             self._thread.join(timeout=2.0)
         if self._producer:
             self._producer.stop()
+        face_cache.clear_all_votes()
+        if self._tracker:
+            self._tracker.reset()
         with self._lock:
             self._latest_jpeg = None
             self._last_status = {"status": "idle", "message": "Session ended"}
@@ -101,6 +104,15 @@ class AttendancePipeline:
         last_metric_log = time.monotonic()
 
         while not self._stop_event.is_set():
+            if not face_engine.is_ready or not face_embedder.is_ready:
+                with self._lock:
+                    self._last_status = {
+                        "status": "error",
+                        "message": "AI models are not loaded. Check the models/ folder and restart.",
+                    }
+                time.sleep(0.5)
+                continue
+
             packet = self._producer.buffer.get_latest(timeout=0.3)
             if packet is None:
                 continue
@@ -108,7 +120,13 @@ class AttendancePipeline:
             h, w = frame.shape[:2]
 
             # Stage 2: SCRFD detect + blur/pose filter + 112x112 alignment
-            detections = face_engine.detect(frame)
+            try:
+                detections = face_engine.detect(frame)
+            except Exception as exc:
+                logger.exception("Detection error: %s", exc)
+                with self._lock:
+                    self._last_status = {"status": "error", "message": f"Detection error: {exc}"}
+                continue
 
             # Stage 3: ByteTrack + entry ROI
             tracked = self._tracker.update(detections, w, h)

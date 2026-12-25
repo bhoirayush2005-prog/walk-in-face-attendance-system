@@ -43,7 +43,17 @@
       }
       renderCheckins(r.recent_events);
 
-      if (!r.camera_connected) {
+      if (!r.running) {
+        root.className = 'lw vs-er';
+        vs.textContent = 'Live session is not running';
+        vd.textContent = r.message || 'End this session and start a new one.';
+        mt.classList.add('hide');
+      } else if (r.status === 'error') {
+        root.className = 'lw vs-er';
+        vs.textContent = 'Pipeline error';
+        vd.textContent = r.message || 'Check server logs for details.';
+        mt.classList.add('hide');
+      } else if (!r.camera_connected) {
         root.className = 'lw vs-er';
         vs.textContent = 'USB camera disconnected';
         vd.textContent = 'Check ADB/scrcpy/DroidCam connection.';
