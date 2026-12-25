@@ -70,6 +70,8 @@ class BatchedMobileFaceNet:
         )
         sess_opts = ort.SessionOptions()
         sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        sess_opts.intra_op_num_threads = 2
+        sess_opts.inter_op_num_threads = 1
         # w600k_mbf.onnx declares static output [1, 512] metadata even though dynamic batching works
         sess_opts.log_severity_level = 3
         self._session = ort.InferenceSession(

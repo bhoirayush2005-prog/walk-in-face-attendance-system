@@ -70,6 +70,9 @@ class AttendanceEventWorker:
 
     def publish(self, match_info, session_id, period_id, camera_id, confidence_pct, cutoff_time):
         """Hot-path call: non-blocking Redis XADD (microseconds, zero SQL), or direct DB fallback."""
+        if self._redis is None and self._app is None:
+            logger.warning("Attendance event dropped: neither Redis nor DB app is attached.")
+            return False
         now = datetime.now()
         att_status = "late" if now.time() > cutoff_time else "present"
         time_str = now.strftime("%I:%M %p")
@@ -124,6 +127,7 @@ class AttendanceEventWorker:
                     "late_count": late_count,
                 }
             )
+        return True
 
     def get_recent_events(self):
         with self._feed_lock:
