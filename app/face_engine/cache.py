@@ -196,28 +196,55 @@ class RedisFaceStore:
 
     @staticmethod
     def _parse_knn_reply(reply, threshold, margin):
-        # Reply format: [total_count, doc_id_1, [k, v, ...], doc_id_2, [k, v, ...]]
-        if not reply or reply[0] == 0:
+        if not reply:
+            return None, 0.0
+
+        docs = []
+        if isinstance(reply, dict):
+            # RESP3 (redis-py 8+) returns {b'total_results': N, b'results': [{b'extra_attributes': {...}}]}
+            total = reply.get(b"total_results", reply.get("total_results", 0))
+            if not total:
+                return None, 0.0
+            for entry in reply.get(b"results", reply.get("results", [])):
+                attrs = entry.get(b"extra_attributes", entry.get("extra_attributes", {}))
+                docs.append(
+                    {
+                        (k.decode("utf-8") if isinstance(k, bytes) else k): v
+                        for k, v in attrs.items()
+                    }
+                )
+        else:
+            # RESP2 flat list: [total_count, doc_id_1, [k, v, ...], ...]
+            if reply[0] == 0:
+                return None, 0.0
+            for i in range(1, len(reply), 2):
+                raw_fields = reply[i + 1]
+                docs.append(
+                    {
+                        (raw_fields[j].decode("utf-8") if isinstance(raw_fields[j], bytes) else raw_fields[j]): raw_fields[j + 1]
+                        for j in range(0, len(raw_fields), 2)
+                    }
+                )
+
+        if not docs:
             return None, 0.0
 
         best_per_user = {}
-        for i in range(1, len(reply), 2):
-            raw_fields = reply[i + 1]
-            doc = {
-                raw_fields[j].decode("utf-8"): raw_fields[j + 1]
-                for j in range(0, len(raw_fields), 2)
-            }
-            uid = int(doc["user_id"].decode("utf-8"))
-            dist = float(doc["dist"].decode("utf-8"))
+        for doc in docs:
+            def _dec(val):
+                return val.decode("utf-8") if isinstance(val, bytes) else str(val)
+
+            uid = int(_dec(doc["user_id"]))
+            dist = float(_dec(doc["dist"]))
             sim = 1.0 - dist  # IP metric on unit vectors => cosine similarity
             if uid not in best_per_user or sim > best_per_user[uid][0]:
                 best_per_user[uid] = (
                     sim,
                     {
                         "user_id": uid,
-                        "name": doc["name"].decode("utf-8"),
-                        "roll_no": doc["roll_no"].decode("utf-8"),
-                        "division": doc["division"].decode("utf-8"),
+                        "name": _dec(doc["name"]),
+                        "roll_no": _dec(doc["roll_no"]),
+                        "division": _dec(doc["division"]),
                     },
                 )
 
@@ -231,7 +258,7 @@ class RedisFaceStore:
         confidence_pct = round(min(99.9, max(50.0, top_sim * 100.0)), 1)
         return top_info, confidence_pct
 
-    def search_batch(self, query_vecs, threshold=0.52, margin=0.06, top_k=5):
+    def search_batch(self, query_vecs, threshold=0.52, margin=0.06, top_k=10):
         """
         Execute batched FT.SEARCH DIALECT 2 KNN queries over a Redis pipeline.
         Returns (list_of_(match_info_or_None, confidence_pct), elapsed_ms).
@@ -279,6 +306,9 @@ class RedisFaceStore:
 
     def acquire_cooldown(self, camera_id, user_id):
         """Atomic lock preventing duplicate attendance triggers across cameras/threads."""
+        if not self.is_ready:
+            logger.warning("acquire_cooldown skipped: Redis is not connected.")
+            return False
         key = f"cooldown:{camera_id}:{user_id}"
         return bool(self.client.set(key, b"1", ex=self._cooldown_sec, nx=True))
 

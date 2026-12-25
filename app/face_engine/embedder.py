@@ -70,6 +70,8 @@ class BatchedMobileFaceNet:
         )
         sess_opts = ort.SessionOptions()
         sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        sess_opts.intra_op_num_threads = 2
+        sess_opts.inter_op_num_threads = 1
         self._session = ort.InferenceSession(
             model_path, sess_options=sess_opts, providers=providers
         )

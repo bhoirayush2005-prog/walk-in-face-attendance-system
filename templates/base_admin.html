@@ -56,9 +56,10 @@
         MES IMCC
         <span class="sp"></span>
         <small>Academic year {{ academic_year|default('2026–27') }}</small>
-        <div class="av" aria-hidden="true"></div>
+        {% set admin_name = session_user.name if session_user is defined and session_user else 'Administrator' %}
+        <div class="av" aria-hidden="true">{{ (admin_name.split()|map('first')|join(''))[:2]|upper }}</div>
         <div>
-          {{ session_user.name if session_user is defined and session_user else 'Administrator' }}<br>
+          {{ admin_name }}<br>
           <small>Admin</small>
         </div>
       </header>

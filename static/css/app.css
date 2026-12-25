@@ -209,6 +209,12 @@ label {
     font: 14px Inter, sans-serif;
 }
 
+select.inp {
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 46px;
+}
+
 .inp:focus {
     outline: 2px solid var(--pr);
     outline-offset: -1px;
@@ -708,6 +714,11 @@ label {
     border-radius: 50%;
 
     background: linear-gradient(135deg, #60a5fa, #1e3a8a);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
     flex: none;
 }
 

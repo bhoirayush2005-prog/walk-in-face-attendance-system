@@ -72,6 +72,14 @@ class CameraStreamProducer:
         self._thread = None
         self._frame_id = 0
         self.is_connected = False
+        self._raw_lock = threading.Lock()
+        self._raw_frame = None
+        self._raw_seq = 0
+
+    def get_preview_frame(self):
+        """Return (frame, seq) for smooth live preview independent of AI lag."""
+        with self._raw_lock:
+            return self._raw_frame, self._raw_seq
 
     def start(self):
         if self._thread and self._thread.is_alive():
@@ -121,6 +129,9 @@ class CameraStreamProducer:
                     continue
 
                 self._frame_id += 1
+                with self._raw_lock:
+                    self._raw_frame = frame
+                    self._raw_seq = self._frame_id
                 self.buffer.push(frame, self._frame_id)
         finally:
             if cap is not None:

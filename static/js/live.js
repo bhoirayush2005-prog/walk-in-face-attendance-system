@@ -10,6 +10,8 @@
   const vd = root.querySelector('#vd');
   const mt = root.querySelector('#mt');
   const ml = root.querySelector('#ml');
+  const camDot = root.querySelector('#cam-dot');
+  const camBadgeText = root.querySelector('#cam-badge-text');
   const list = root.querySelector('#chk');
   const cnt = root.querySelector('#cnt');
   const empty = root.querySelector('#chk-empty');
@@ -44,27 +46,33 @@
       renderCheckins(r.recent_events);
 
       if (!r.camera_connected) {
+        if (camDot) camDot.style.background = '#ef4444';
+        if (camBadgeText) camBadgeText.textContent = 'USB Camera disconnected';
         root.className = 'lw vs-er';
         vs.textContent = 'USB camera disconnected';
         vd.textContent = 'Check ADB/scrcpy/DroidCam connection.';
         mt.classList.add('hide');
-      } else if (r.status === 'marked') {
-        root.className = 'lw vs-ok';
-        vs.textContent = 'Attendance marked.';
-        vd.textContent = `${r.name} (${r.roll_no})`;
-        mt.classList.remove('hide', 'er');
-        ml.textContent = `${r.name} · ${r.match}% match`;
-      } else if (r.status === 'already_marked') {
-        root.className = 'lw vs-info';
-        vs.textContent = 'Already marked (cooldown active).';
-        vd.textContent = r.name || '';
-        mt.classList.remove('hide', 'er');
-        ml.textContent = r.name || '';
       } else {
-        root.className = 'lw';
-        vs.textContent = 'Waiting for a face…';
-        vd.textContent = 'Walk past the camera naturally (no blinking needed).';
-        mt.classList.add('hide');
+        if (camDot) camDot.style.background = '#22c55e';
+        if (camBadgeText) camBadgeText.textContent = 'USB Camera active';
+        if (r.status === 'marked') {
+          root.className = 'lw vs-ok';
+          vs.textContent = 'Attendance marked.';
+          vd.textContent = `${r.name} (${r.roll_no})`;
+          mt.classList.remove('hide', 'er');
+          ml.textContent = `${r.name} · ${r.match}% match`;
+        } else if (r.status === 'already_marked') {
+          root.className = 'lw vs-info';
+          vs.textContent = 'Already marked (cooldown active).';
+          vd.textContent = r.name || '';
+          mt.classList.remove('hide', 'er');
+          ml.textContent = r.name || '';
+        } else {
+          root.className = 'lw';
+          vs.textContent = 'Waiting for a face…';
+          vd.textContent = 'Walk past the camera naturally (no blinking needed).';
+          mt.classList.add('hide');
+        }
       }
     } catch (_) {
       // Ignore transient network drops

@@ -1,6 +1,6 @@
 """
 Orchestrator connecting all 7 decoupled stages with per-stage latency logging
-and a throttled JPEG preview frame for the Flask admin MJPEG stream.
+and a decoupled smooth preview encoder for the Flask admin MJPEG stream.
 """
 
 import logging
@@ -24,6 +24,7 @@ class AttendancePipeline:
     def __init__(self):
         self._lock = threading.Lock()
         self._thread = None
+        self._preview_thread = None
         self._stop_event = threading.Event()
         self._producer = None
         self._tracker = None
@@ -31,6 +32,9 @@ class AttendancePipeline:
         self._session_id = None
         self._cfg = None
         self._latest_jpeg = None
+        self._latest_jpeg_seq = 0
+        self._annotations = []
+        self._annotations_ts = 0.0
         self._last_status = {"status": "idle", "message": "No active session"}
         self._metrics = {"capture_to_track_ms": 0.0, "inference_batch_ms": 0.0, "redis_knn_ms": 0.0}
 
@@ -64,24 +68,37 @@ class AttendancePipeline:
         self._producer.start()
 
         self._stop_event.clear()
+        self._annotations = []
+        self._latest_jpeg_seq = 0
         self._thread = threading.Thread(target=self._run, name="attendance-pipeline", daemon=True)
+        self._preview_thread = threading.Thread(
+            target=self._preview_loop, name="attendance-preview", daemon=True
+        )
         self._thread.start()
+        self._preview_thread.start()
         logger.info("7-stage attendance pipeline started (session=%s)", session_id)
 
     def stop(self):
         self._stop_event.set()
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=2.0)
+        if self._preview_thread and self._preview_thread.is_alive():
+            self._preview_thread.join(timeout=2.0)
         if self._producer:
             self._producer.stop()
         with self._lock:
             self._latest_jpeg = None
+            self._annotations = []
             self._last_status = {"status": "idle", "message": "Session ended"}
         logger.info("7-stage attendance pipeline stopped")
 
     def get_latest_jpeg(self):
         with self._lock:
             return self._latest_jpeg
+
+    def get_latest_jpeg_with_seq(self):
+        with self._lock:
+            return self._latest_jpeg, self._latest_jpeg_seq
 
     def get_status(self):
         present, late = face_cache.get_today_counts()
@@ -95,6 +112,49 @@ class AttendancePipeline:
                 "recent_events": event_worker.get_recent_events()[:8],
                 "metrics": dict(self._metrics),
             }
+
+    def _preview_loop(self):
+        """Encodes the live camera feed smoothly (~25 FPS) decoupled from AI inference."""
+        roi_norm = self._cfg["ENTRY_ROI_NORM"]
+        last_seq = -1
+
+        while not self._stop_event.is_set():
+            frame, seq = self._producer.get_preview_frame()
+            if frame is None or seq == last_seq:
+                time.sleep(0.015)
+                continue
+            last_seq = seq
+
+            h, w = frame.shape[:2]
+            preview = frame.copy()
+            rx1 = int(roi_norm[0] * w)
+            ry1 = int(roi_norm[1] * h)
+            rx2 = int(roi_norm[2] * w)
+            ry2 = int(roi_norm[3] * h)
+            cv2.rectangle(preview, (rx1, ry1), (rx2, ry2), (0, 200, 255), 2)
+
+            with self._lock:
+                anns = self._annotations if (time.monotonic() - self._annotations_ts) < 0.7 else []
+
+            for bbox, label, color in anns:
+                x1, y1, x2, y2 = [int(v) for v in bbox]
+                cv2.rectangle(preview, (x1, y1), (x2, y2), color, 2)
+                cv2.putText(
+                    preview, label, (x1, max(22, y1 - 8)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2,
+                )
+
+            if w > 640:
+                scale = 640.0 / w
+                preview = cv2.resize(preview, (640, int(h * scale)))
+
+            ok, buf = cv2.imencode(".jpg", preview, [cv2.IMWRITE_JPEG_QUALITY, 70])
+            if ok:
+                with self._lock:
+                    self._latest_jpeg = buf.tobytes()
+                    self._latest_jpeg_seq += 1
+
+            time.sleep(0.03)
 
     def _run(self):
         cfg = self._cfg
@@ -148,11 +208,12 @@ class AttendancePipeline:
                 avg_vecs, valid_items = [], []
                 for item, fut in pending_embeds:
                     try:
-                        vec = fut.result(timeout=0.15)
+                        vec = fut.result(timeout=0.8)
                         avg = self._embed_pool.add_and_average(item["track_id"], item["sharpness"], vec)
                         avg_vecs.append(avg)
                         valid_items.append(item)
-                    except Exception:
+                    except Exception as exc:
+                        logger.warning("Embed future failed for track #%s: %s", item["track_id"], exc)
                         continue
 
                 self._metrics["inference_batch_ms"] = round(face_embedder.last_batch_ms, 2)
@@ -168,9 +229,9 @@ class AttendancePipeline:
                     for item, (match_info, conf_pct) in zip(valid_items, matches):
                         tid = item["track_id"]
                         if not face_cache.record_vote(tid, match_info):
-                            label = match_info["name"] if match_info else "Unknown"
+                            label = f"#{tid} {match_info['name']}?" if match_info else f"#{tid} Unknown/ambiguous"
                             color = (0, 200, 255) if match_info else (0, 0, 255)
-                            annotations.append((item["bbox"], f"#{tid} {label}", color))
+                            annotations.append((item["bbox"], label, color))
                             continue
 
                         uid = match_info["user_id"]
@@ -205,8 +266,9 @@ class AttendancePipeline:
                                 }
                             annotations.append((item["bbox"], f"{match_info['name']} (cooldown)", (255, 165, 0)))
 
-            # Render preview JPEG for admin dashboard (scaled to 960px wide)
-            self._render_preview(frame, annotations, cfg["ENTRY_ROI_NORM"])
+            with self._lock:
+                self._annotations = annotations
+                self._annotations_ts = time.monotonic()
 
             if (time.monotonic() - last_metric_log) >= cfg["METRICS_LOG_INTERVAL_SEC"]:
                 last_metric_log = time.monotonic()
@@ -218,24 +280,6 @@ class AttendancePipeline:
                     self._metrics["redis_knn_ms"],
                     self._producer.buffer.dropped_stale,
                 )
-
-    def _render_preview(self, frame, annotations, roi_norm):
-        h, w = frame.shape[:2]
-        preview = frame.copy()
-        rx1, ry1, rx2, ry2 = int(roi_norm[0] * w), int(roi_norm[1] * h), int(roi_norm[2] * w), int(roi_norm[3] * h)
-        cv2.rectangle(preview, (rx1, ry1), (rx2, ry2), (0, 200, 255), 2)
-        for bbox, label, color in annotations:
-            x1, y1, x2, y2 = [int(v) for v in bbox]
-            cv2.rectangle(preview, (x1, y1), (x2, y2), color, 2)
-            cv2.putText(preview, label, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
-
-        if w > 960:
-            scale = 960.0 / w
-            preview = cv2.resize(preview, (960, int(h * scale)))
-        ok, buf = cv2.imencode(".jpg", preview, [cv2.IMWRITE_JPEG_QUALITY, 75])
-        if ok:
-            with self._lock:
-                self._latest_jpeg = buf.tobytes()
 
 
 attendance_pipeline = AttendancePipeline()
