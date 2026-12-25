@@ -10,6 +10,7 @@ Order of setup when the server starts:
 6. Load the 3 AI models (YuNet, SFace, MediaPipe) ONCE so every frame is fast.
 """
 
+from datetime import datetime
 import logging
 import os
 
@@ -24,7 +25,7 @@ from app.face_engine.detector import face_engine
 from app.face_engine.embedder import face_embedder
 from app.face_engine.event_worker import event_worker
 from app.face_engine.liveness import liveness_checker
-from app.models import Admin, AttendanceLog, FaceEncoding, User
+from app.models import Admin, AttendanceLog, FaceEncoding, LiveSession, User
 from app.routes import register_all_routes
 
 
@@ -214,6 +215,11 @@ def create_app(config_class=Config, load_ai_models=True):
         db.create_all()
         _ensure_sqlite_schema(app)
         _seed_default_admin(app)
+        # Close any stale active live sessions left over from a previous run/restart
+        LiveSession.query.filter_by(is_active=True).update(
+            {"is_active": False, "ended_at": datetime.now()}
+        )
+        db.session.commit()
 
         if load_ai_models:
             _init_ai_models(app)

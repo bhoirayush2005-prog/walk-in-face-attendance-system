@@ -106,7 +106,7 @@ class Config:
     )
 
     # --- 7. Stage 2: Detection, Quality & Alignment ---
-    DETECTION_INPUT_SIZE = (640, 640)
+    DETECTION_INPUT_SIZE = (320, 320) if not USE_CUDA else (640, 640)
     DETECTION_SCORE_THRESHOLD = float(os.environ.get("DETECTION_SCORE_THRESHOLD", "0.60"))
     DETECTION_NMS_THRESHOLD = float(os.environ.get("DETECTION_NMS_THRESHOLD", "0.40"))
     MIN_FACE_PIXELS = int(os.environ.get("MIN_FACE_PIXELS", "60"))

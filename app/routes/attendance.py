@@ -11,14 +11,18 @@ from app.utils.decorators import admin_required
 
 
 def _mjpeg_generator():
+    last_seq = -1
     while attendance_pipeline.is_running:
-        jpeg = attendance_pipeline.get_latest_jpeg()
-        if jpeg is not None:
+        jpeg, seq = attendance_pipeline.get_latest_jpeg_with_seq()
+        if jpeg is not None and seq != last_seq:
+            last_seq = seq
             yield (
                 b"--frame\r\n"
                 b"Content-Type: image/jpeg\r\n\r\n" + jpeg + b"\r\n"
             )
-        time.sleep(0.04)  # ~25 FPS admin preview
+            time.sleep(0.01)
+        else:
+            time.sleep(0.02)
 
 
 def register_attendance_routes(app):

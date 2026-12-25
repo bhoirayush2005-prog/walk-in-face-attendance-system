@@ -57,7 +57,9 @@
     if (f.password.length < 6)
       m.password = 'Use at least 6 characters.';
 
-    if (f.password !== f.confirm_password)
+    if (!f.confirm_password)
+      m.confirm_password = 'Please confirm the password.';
+    else if (f.password !== f.confirm_password)
       m.confirm_password = 'Passwords do not match.';
 
     err(m);

@@ -62,7 +62,11 @@ class MiniFASNetLiveness:
             if use_cuda and "CUDAExecutionProvider" in available
             else ["CPUExecutionProvider"]
         )
-        self._session = ort.InferenceSession(model_path, providers=providers)
+        sess_opts = ort.SessionOptions()
+        sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        sess_opts.intra_op_num_threads = 1
+        sess_opts.inter_op_num_threads = 1
+        self._session = ort.InferenceSession(model_path, sess_options=sess_opts, providers=providers)
         inp = self._session.get_inputs()[0]
         self._input_name = inp.name
         if len(inp.shape) == 4 and isinstance(inp.shape[2], int):

@@ -46,9 +46,9 @@
         {# Backend USB camera MJPEG feed #}
         <div class="card" style="overflow:hidden">
             <div class="cam" style="border-radius:0;background:#111">
-                <div class="badge">
-                    <span class="dot"></span>
-                    USB Camera active
+                <div class="badge" id="cam-badge">
+                    <span class="dot" id="cam-dot" style="background:#f59e0b"></span>
+                    <span id="cam-badge-text">Connecting camera…</span>
                 </div>
                 <div class="match hide" id="mt">
                     <span id="ml"></span>
