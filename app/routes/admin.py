@@ -20,6 +20,9 @@ from flask import (
     url_for,
 )
 
+from flask_login import current_user
+from sqlalchemy.exc import IntegrityError
+
 from app.extensions import db
 from app.face_engine.cache import face_cache
 from app.face_engine.detector import face_engine
@@ -29,6 +32,7 @@ from app.face_engine.pipeline import attendance_pipeline
 from app.models import AttendanceLog, FaceEncoding, LiveSession, User
 from app.utils.decorators import admin_required
 from app.utils.reports import build_excel_report, build_pdf_report
+from app.utils.security import get_client_ip, is_valid_email, rate_limiter
 
 POSE_LABELS = ["Look straight", "Slight left", "Slight right", "Slight up", "Slight down"]
 
@@ -89,7 +93,7 @@ def _get_today_stats():
 
 
 def _parse_encodings(encodings, required, expected_dim=512):
-    """Validate that `encodings` contains at least `required` 512-d float vectors."""
+    """Validate and L2-normalize at least `required` finite non-zero float vectors."""
     if not isinstance(encodings, list) or len(encodings) < required:
         return None, f"Please capture all {required} face samples."
 
@@ -103,7 +107,10 @@ def _parse_encodings(encodings, required, expected_dim=512):
             return None, "Invalid face encoding data. Please re-capture face samples."
         if not all(math.isfinite(x) for x in floats):
             return None, "Invalid face encoding data. Please re-capture face samples."
-        cleaned.append(floats)
+        norm = math.sqrt(sum(x * x for x in floats))
+        if norm < 1e-6:
+            return None, "Invalid face encoding data. Please re-capture face samples."
+        cleaned.append([x / norm for x in floats])
     return cleaned, None
 
 
@@ -150,22 +157,30 @@ def register_admin_routes(app):
             encodings = data.get("encodings") or []
 
             errors = {}
+            min_pw = current_app.config["MIN_PASSWORD_LENGTH"]
+            max_pw = current_app.config["MAX_PASSWORD_LENGTH"]
             if not name:
                 errors["name"] = "Enter the student’s full name."
+            elif len(name) > 120:
+                errors["name"] = "Name must be 120 characters or fewer."
             if not roll_no:
                 errors["roll_no"] = "Enter a roll number."
+            elif len(roll_no) > 32:
+                errors["roll_no"] = "Roll number must be 32 characters or fewer."
             elif User.query.filter(db.func.upper(User.roll_no) == roll_no).first():
                 errors["roll_no"] = "This roll number is already registered."
 
-            if not email or "@" not in email:
+            if not is_valid_email(email):
                 errors["email"] = "Enter a valid email address."
             elif User.query.filter(db.func.lower(User.email) == email).first():
                 errors["email"] = "This email is already registered."
 
             if division not in divisions:
                 errors["division"] = "Select a valid division."
-            if len(password) < 6:
-                errors["password"] = "Use at least 6 characters."
+            if len(password) < min_pw:
+                errors["password"] = f"Use at least {min_pw} characters."
+            elif len(password) > max_pw:
+                errors["password"] = f"Use at most {max_pw} characters."
             if password != confirm_password:
                 errors["confirm_password"] = "Passwords do not match."
 
@@ -173,7 +188,9 @@ def register_admin_routes(app):
                 return jsonify(status="error", errors=errors)
 
             required = current_app.config["REQUIRED_FACE_SAMPLES"]
-            cleaned_vectors, enc_err = _parse_encodings(encodings, required)
+            cleaned_vectors, enc_err = _parse_encodings(
+                encodings, required, expected_dim=current_app.config["EMBEDDING_DIM"]
+            )
             if enc_err:
                 return jsonify(status="error", message=enc_err)
 
@@ -187,10 +204,16 @@ def register_admin_routes(app):
             )
             student.set_password(password)
             db.session.add(student)
-            db.session.flush()  # Gets student.id before committing
-
-            _save_user_encodings(student.id, cleaned_vectors)
-            db.session.commit()
+            try:
+                db.session.flush()  # Gets student.id before committing
+                _save_user_encodings(student.id, cleaned_vectors)
+                db.session.commit()
+            except IntegrityError:
+                db.session.rollback()
+                return jsonify(
+                    status="error",
+                    message="Roll number or email is already registered.",
+                ), 409
 
             # Refresh the RAM cache immediately so the student can walk in right now!
             face_cache.sync_user_vectors(student, cleaned_vectors)
@@ -210,6 +233,16 @@ def register_admin_routes(app):
     @app.route("/admin/capture-face", methods=["POST"])
     @admin_required
     def admin_capture_face():
+        rl_key = f"capture:{current_user.get_id()}:{get_client_ip()}"
+        if not rate_limiter.hit(rl_key, limit=30, window_sec=60, redis_client=face_cache.client):
+            return (
+                jsonify(
+                    status="error",
+                    message="Too many capture requests. Please wait a moment and try again.",
+                ),
+                429,
+            )
+
         if not face_engine.is_ready or not face_embedder.is_ready:
             return jsonify(
                 status="error",
@@ -223,6 +256,8 @@ def register_admin_routes(app):
             image_data,
             embedder=face_embedder,
             liveness_checker=liveness_checker if current_app.config["REQUIRE_PASSIVE_LIVENESS"] else None,
+            max_image_bytes=current_app.config["MAX_UPLOAD_IMAGE_BYTES"],
+            max_image_dim=current_app.config["MAX_IMAGE_DIMENSION"],
         )
         if status == "ok":
             return jsonify(status="ok", encoding=encoding)
@@ -244,7 +279,9 @@ def register_admin_routes(app):
         if not student:
             return jsonify(status="error", message="Student not found."), 404
 
-        cleaned_vectors, enc_err = _parse_encodings(encodings, required)
+        cleaned_vectors, enc_err = _parse_encodings(
+            encodings, required, expected_dim=current_app.config["EMBEDDING_DIM"]
+        )
         if enc_err:
             return jsonify(status="error", message=enc_err)
 
@@ -349,8 +386,12 @@ def register_admin_routes(app):
         errors = {}
         if not name:
             errors["name"] = "Enter full name."
+        elif len(name) > 120:
+            errors["name"] = "Name must be 120 characters or fewer."
         if not roll_no:
             errors["roll_no"] = "Enter roll number."
+        elif len(roll_no) > 32:
+            errors["roll_no"] = "Roll number must be 32 characters or fewer."
         elif (
             User.query.filter(
                 db.func.upper(User.roll_no) == roll_no, User.id != student.id
@@ -358,7 +399,7 @@ def register_admin_routes(app):
         ):
             errors["roll_no"] = "Roll number already belongs to another student."
 
-        if not email or "@" not in email:
+        if not is_valid_email(email):
             errors["email"] = "Enter a valid email."
         elif (
             User.query.filter(
@@ -399,7 +440,12 @@ def register_admin_routes(app):
         student.roll_no = roll_no
         student.email = email
         student.division = division
-        db.session.commit()
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash("Roll number or email already belongs to another student.", "error")
+            return redirect(url_for("admin_user_detail", user_id=student.id))
 
         # Refresh RAM cache so live kiosk shows updated name/roll_no/division
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
@@ -547,8 +593,13 @@ def register_admin_routes(app):
             {"is_active": False, "ended_at": datetime.now()}
         )
 
+        allowed_divisions = ["All Divisions", *current_app.config["DIVISIONS"]]
+        division = (request.form.get("division") or "All Divisions").strip()
+        if division not in allowed_divisions:
+            division = "All Divisions"
+
         new_session = LiveSession(
-            division=request.form.get("division", "All Divisions"),
+            division=division,
             session_date=date.today(),
             started_at=datetime.now(),
             is_active=True,
@@ -559,7 +610,7 @@ def register_admin_routes(app):
         # Make sure Redis caches are fresh before the camera turns on
         face_cache.reload_faces_from_db(db.session, User, FaceEncoding)
         face_cache.reload_today_attendance(db.session, AttendanceLog, User)
-        attendance_pipeline.start(current_app.config, new_session.id)
+        attendance_pipeline.start(dict(current_app.config), new_session.id)
 
         return redirect(url_for("admin_live"))
 

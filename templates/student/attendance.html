@@ -103,6 +103,6 @@
   </div>
 
   <p class="sub" style="text-align:center">
-    Attendance is marked automatically after face and blink verification.
+    {{ 'Attendance is marked automatically after face and blink verification.' if blink_required else 'Attendance is marked automatically after face and liveness verification.' }}
   </p>
 {% endblock %}

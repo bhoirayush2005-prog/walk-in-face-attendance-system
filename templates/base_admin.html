@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_icons.html' import icon %}
+{% from '_macros.html' import csrf %}
 
 {% block body %}
   <div class="shell">
@@ -44,9 +45,12 @@
 
       <!-- Account actions -->
       <nav class="nav">
-        <a href="{{ url_for('logout') }}">
-          {{ icon('logout') }}Logout
-        </a>
+        <form method="post" action="{{ url_for('logout') }}">
+          {{ csrf() }}
+          <button type="submit" class="nav-btn">
+            {{ icon('logout') }}Logout
+          </button>
+        </form>
       </nav>
     </aside>
 

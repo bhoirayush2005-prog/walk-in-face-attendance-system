@@ -1,6 +1,7 @@
 """
 Stage 3: Self-contained two-stage ByteTrack-style multi-face tracker,
-entry/dwell ROI zone enforcement, and Redis trackId -> studentId TTL cache (30-60s).
+entry/dwell ROI zone enforcement, and Redis trackId -> studentId TTL cache (30-60s)
+with in-memory TTL fallback when Redis is unavailable.
 
 Why self-contained instead of supervision.ByteTrack:
 - supervision >= 0.34 removed sv.ByteTrack.
@@ -8,6 +9,8 @@ Why self-contained instead of supervision.ByteTrack:
   (high-confidence first, low-confidence second, plus a lost-track buffer)
   with zero extra dependencies.
 """
+
+import time
 
 import numpy as np
 
@@ -59,6 +62,7 @@ class FaceTracker:
         self._next_id = 1
         self._tracks = {}  # {track_id: _TrackState}
         self._dwell_counts = {}  # {track_id: int}
+        self._mem_cache = {}  # Fallback {key: (student_id, expires_at_monotonic)}
 
     def attach_redis(self, redis_client):
         self._redis = redis_client
@@ -67,23 +71,34 @@ class FaceTracker:
         return f"track:{self._camera_id}:{track_id}"
 
     def get_cached_student(self, track_id):
-        if self._redis is None:
+        key = self._cache_key(track_id)
+        if self._redis is not None:
+            try:
+                raw = self._redis.get(key)
+                if raw is not None:
+                    return int(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+                return None
+            except Exception:
+                return None
+
+        entry = self._mem_cache.get(key)
+        if entry is None:
             return None
-        try:
-            raw = self._redis.get(self._cache_key(track_id))
-        except Exception:
+        student_id, exp = entry
+        if exp <= time.monotonic():
+            self._mem_cache.pop(key, None)
             return None
-        if raw is None:
-            return None
-        return int(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+        return student_id
 
     def set_cached_student(self, track_id, student_id):
-        if self._redis is None:
-            return
-        try:
-            self._redis.set(self._cache_key(track_id), str(student_id), ex=self._cache_ttl_sec)
-        except Exception:
-            pass
+        key = self._cache_key(track_id)
+        if self._redis is not None:
+            try:
+                self._redis.set(key, str(student_id), ex=self._cache_ttl_sec)
+                return
+            except Exception:
+                pass
+        self._mem_cache[key] = (int(student_id), time.monotonic() + self._cache_ttl_sec)
 
     def is_inside_roi(self, bbox, frame_w, frame_h):
         x1, y1, x2, y2 = self._roi_norm
@@ -197,4 +212,5 @@ class FaceTracker:
     def reset(self):
         self._tracks.clear()
         self._dwell_counts.clear()
+        self._mem_cache.clear()
         self._next_id = 1

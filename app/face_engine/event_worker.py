@@ -38,6 +38,9 @@ class AttendanceEventWorker:
         self._feed_lock = threading.Lock()
         self._recent_events = deque(maxlen=20)
 
+    def set_app(self, app):
+        self._app = app
+
     def init_and_start(self, app, redis_client, stream_name, group_name, batch_size=25, block_ms=200):
         self._app = app
         self._redis = redis_client
@@ -66,30 +69,46 @@ class AttendanceEventWorker:
             self._thread.join(timeout=2.0)
 
     def publish(self, match_info, session_id, period_id, camera_id, confidence_pct, cutoff_time):
-        """Hot-path call: non-blocking Redis XADD (microseconds, zero SQL)."""
-        if self._redis is None:
-            logger.warning("Attendance event dropped: Redis is not connected.")
+        """Hot-path call: non-blocking Redis XADD (microseconds, zero SQL), or direct DB fallback."""
+        if self._redis is None and self._app is None:
+            logger.warning("Attendance event dropped: neither Redis nor DB app is attached.")
             return False
-
         now = datetime.now()
         att_status = "late" if now.time() > cutoff_time else "present"
         time_str = now.strftime("%I:%M %p")
 
-        self._redis.xadd(
-            self._stream,
-            {
-                "user_id": str(match_info["user_id"]),
-                "name": match_info["name"],
-                "roll_no": match_info["roll_no"],
-                "division": match_info["division"],
-                "session_id": str(session_id or 0),
-                "period_id": str(period_id),
-                "camera_id": camera_id,
-                "confidence": str(confidence_pct),
-                "status": att_status,
-                "captured_at": now.isoformat(),
-            },
-        )
+        if self._redis is not None:
+            self._redis.xadd(
+                self._stream,
+                {
+                    "user_id": str(match_info["user_id"]),
+                    "name": match_info["name"],
+                    "roll_no": match_info["roll_no"],
+                    "division": match_info["division"],
+                    "session_id": str(session_id or 0),
+                    "period_id": str(period_id),
+                    "camera_id": camera_id,
+                    "confidence": str(confidence_pct),
+                    "status": att_status,
+                    "captured_at": now.isoformat(),
+                },
+            )
+        elif self._app is not None:
+            self._batch_upsert(
+                [
+                    {
+                        "user_id": int(match_info["user_id"]),
+                        "attendance_date": now.date(),
+                        "period_id": int(period_id),
+                        "session_id": int(session_id) if session_id else None,
+                        "camera_id": camera_id,
+                        "check_in_time": now.time().replace(microsecond=0),
+                        "status": att_status,
+                        "match_confidence": float(confidence_pct),
+                        "created_at": now,
+                    }
+                ]
+            )
 
         # Immediately update in-memory feed & counts for live dashboard UI
         present_count, late_count = face_cache.mark_user_today(
@@ -159,11 +178,14 @@ class AttendanceEventWorker:
                     for msg_id, fields in entries:
                         msg_ids.append(msg_id)
                         captured = datetime.fromisoformat(fields[b"captured_at"].decode("utf-8"))
+                        raw_session = fields.get(b"session_id", b"0")
+                        sess_val = int(raw_session) if raw_session else 0
                         rows.append(
                             {
                                 "user_id": int(fields[b"user_id"]),
                                 "attendance_date": captured.date(),
                                 "period_id": int(fields[b"period_id"]),
+                                "session_id": sess_val if sess_val > 0 else None,
                                 "camera_id": fields[b"camera_id"].decode("utf-8"),
                                 "check_in_time": captured.time().replace(microsecond=0),
                                 "status": fields[b"status"].decode("utf-8"),

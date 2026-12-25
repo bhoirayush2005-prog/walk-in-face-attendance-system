@@ -45,7 +45,21 @@
       }
       renderCheckins(r.recent_events);
 
-      if (!r.camera_connected) {
+      if (!r.running) {
+        if (camDot) camDot.style.background = '#ef4444';
+        if (camBadgeText) camBadgeText.textContent = 'USB Camera stopped';
+        root.className = 'lw vs-er';
+        vs.textContent = 'Live session is not running';
+        vd.textContent = r.message || 'End this session and start a new one.';
+        mt.classList.add('hide');
+      } else if (r.status === 'error') {
+        if (camDot) camDot.style.background = '#ef4444';
+        if (camBadgeText) camBadgeText.textContent = 'Pipeline error';
+        root.className = 'lw vs-er';
+        vs.textContent = 'Pipeline error';
+        vd.textContent = r.message || 'Check server logs for details.';
+        mt.classList.add('hide');
+      } else if (!r.camera_connected) {
         if (camDot) camDot.style.background = '#ef4444';
         if (camBadgeText) camBadgeText.textContent = 'USB Camera disconnected';
         root.className = 'lw vs-er';

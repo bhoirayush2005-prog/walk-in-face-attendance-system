@@ -10,6 +10,14 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
 
+def _excel_safe(val):
+    """Neutralize spreadsheet formula injection (CWE-1236)."""
+    text = str(val)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
+
+
 def build_excel_report(rows, date_from, date_to, division):
     """Create an Excel (.xlsx) file from attendance rows and return its bytes."""
     wb = Workbook()
@@ -19,7 +27,7 @@ def build_excel_report(rows, date_from, date_to, division):
     # Title rows at the top
     ws.append(["Walk-In Face Attendance Report"])
     ws["A1"].font = Font(size=14, bold=True)
-    ws.append([f"Date Range: {date_from} to {date_to}", f"Division: {division or 'All'}"])
+    ws.append([f"Date Range: {date_from} to {date_to}", f"Division: {_excel_safe(division or 'All')}"])
     ws.append([])
 
     # Table header
@@ -37,12 +45,12 @@ def build_excel_report(rows, date_from, date_to, division):
     # Data rows
     for row in rows:
         ws.append([
-            row["name"],
-            row["roll_no"],
-            row["division"],
-            row["date"],
-            row["time"],
-            row["status"].capitalize(),
+            _excel_safe(row["name"]),
+            _excel_safe(row["roll_no"]),
+            _excel_safe(row["division"]),
+            _excel_safe(row["date"]),
+            _excel_safe(row["time"]),
+            _excel_safe(str(row["status"]).capitalize()),
         ])
 
     # Set clean column widths
@@ -64,6 +72,9 @@ def build_pdf_report(rows, date_from, date_to, division):
     pdf.add_page()
 
     # Title
+    def _pdf_text(val):
+        return str(val).encode("latin-1", "replace").decode("latin-1")
+
     pdf.set_font("Helvetica", "B", 16)
     pdf.cell(0, 10, "Walk-In Face Attendance Report", new_x="LMARGIN", new_y="NEXT")
 
@@ -71,7 +82,7 @@ def build_pdf_report(rows, date_from, date_to, division):
     pdf.cell(
         0,
         7,
-        f"From: {date_from}   To: {date_to}   Division: {division or 'All'}   Total: {len(rows)}",
+        _pdf_text(f"From: {date_from}   To: {date_to}   Division: {division or 'All'}   Total: {len(rows)}"),
         new_x="LMARGIN",
         new_y="NEXT",
     )
@@ -95,12 +106,12 @@ def build_pdf_report(rows, date_from, date_to, division):
     else:
         for row in rows:
             values = [
-                str(row["name"])[:24],
-                str(row["roll_no"])[:14],
-                str(row["division"])[:14],
-                str(row["date"]),
-                str(row["time"]),
-                str(row["status"]).capitalize(),
+                _pdf_text(row["name"])[:24],
+                _pdf_text(row["roll_no"])[:14],
+                _pdf_text(row["division"])[:14],
+                _pdf_text(row["date"]),
+                _pdf_text(row["time"]),
+                _pdf_text(row["status"]).capitalize(),
             ]
             for val, w in zip(values, col_widths):
                 pdf.cell(w, 8, val, border=1)

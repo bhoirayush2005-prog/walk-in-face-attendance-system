@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_icons.html' import icon %}
+{% from '_macros.html' import csrf %}
 
 {% block body %}
   <!-- Student navigation header -->
@@ -12,9 +13,12 @@
       {{ user.name }}<br>
       <small class="sub">{{ user.roll_no }} · {{ user.division }}</small>
     </div>
-    <a href="{{ url_for('logout') }}" aria-label="Logout" title="Logout">
-      {{ icon('logout') }}
-    </a>
+    <form method="post" action="{{ url_for('logout') }}" class="inline-form">
+      {{ csrf() }}
+      <button type="submit" class="icon-btn" aria-label="Logout" title="Logout">
+        {{ icon('logout') }}
+      </button>
+    </form>
   </header>
 
   <!-- Student page content -->

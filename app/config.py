@@ -4,7 +4,7 @@ All thresholds, Redis settings, camera source, and model paths live here.
 """
 
 import os
-from datetime import time
+from datetime import time, timedelta
 
 try:
     from dotenv import load_dotenv
@@ -32,7 +32,24 @@ def _env_roi(name, default="0.15,0.10,0.85,0.95"):
 
 class Config:
     # --- 1. Security & Sessions ---
+    APP_ENV = os.environ.get("APP_ENV", "development").strip().lower()
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-change-this-secret-key-2026")
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", False)
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", False)
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=int(os.environ.get("SESSION_LIFETIME_HOURS", "8")))
+    MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH_MB", "4")) * 1024 * 1024
+    LOG_RESET_LINKS = _env_bool("LOG_RESET_LINKS", APP_ENV != "production")
+    # Also enforce sane password bounds
+    MIN_PASSWORD_LENGTH = 6
+    MAX_PASSWORD_LENGTH = 128
+    MAX_UPLOAD_IMAGE_BYTES = int(os.environ.get("MAX_UPLOAD_IMAGE_BYTES", str(2 * 1024 * 1024)))
+    MAX_IMAGE_DIMENSION = int(os.environ.get("MAX_IMAGE_DIMENSION", "4096"))
+    # Trust X-Forwarded-For only if running behind a trusted reverse proxy
+    TRUST_PROXY_HEADERS = _env_bool("TRUST_PROXY_HEADERS", False)
 
     # --- 2. SQL Database (PostgreSQL / MySQL recommended; SQLite fallback) ---
     SQLALCHEMY_DATABASE_URI = os.environ.get(

@@ -97,14 +97,37 @@ class SCRFDDetector:
         return self._session is not None
 
     @staticmethod
-    def decode_base64_image(data_url):
+    def decode_base64_image(data_url, max_bytes=2 * 1024 * 1024, max_dim=4096):
         if not data_url or not isinstance(data_url, str):
             return None
-        encoded = data_url.split(",", 1)[1] if "," in data_url else data_url
+        if "," in data_url:
+            header, encoded = data_url.split(",", 1)
+            allowed_headers = (
+                "data:image/jpeg;base64",
+                "data:image/jpg;base64",
+                "data:image/png;base64",
+                "data:image/webp;base64",
+            )
+            if header.strip().lower() not in allowed_headers:
+                return None
+        else:
+            encoded = data_url
+
+        # Quick upper-bound check before allocating decoded buffer
+        if len(encoded) > int(max_bytes * 1.4) + 16:
+            return None
         try:
-            raw = base64.b64decode(encoded)
+            raw = base64.b64decode(encoded, validate=True)
+            if not raw or len(raw) > max_bytes:
+                return None
             arr = np.frombuffer(raw, dtype=np.uint8)
-            return cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if img is None:
+                return None
+            h, w = img.shape[:2]
+            if h < 16 or w < 16 or h > max_dim or w > max_dim:
+                return None
+            return img
         except Exception:
             return None
 
@@ -183,17 +206,22 @@ class SCRFDDetector:
         gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
         return float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
-    def _is_valid_pose(self, kps):
+    def _is_valid_pose(self, kps, relaxed=False):
+        max_roll = max(self._max_roll_deg, 38.0) if relaxed else self._max_roll_deg
+        max_yaw = max(self._max_yaw_ratio, 0.55) if relaxed else self._max_yaw_ratio
+        min_pitch = min(self._min_pitch_ratio, 0.10) if relaxed else self._min_pitch_ratio
+        max_pitch = max(self._max_pitch_ratio, 0.90) if relaxed else self._max_pitch_ratio
+
         le, re, nose, lm, rm = kps
         dx, dy = float(re[0] - le[0]), float(re[1] - le[1])
         roll_deg = abs(math.degrees(math.atan2(dy, dx + 1e-6)))
-        if roll_deg > self._max_roll_deg:
+        if roll_deg > max_roll:
             return False
 
         eye_dist = math.hypot(dx, dy) + 1e-6
         eye_mid_x = (le[0] + re[0]) * 0.5
         yaw_ratio = abs(nose[0] - eye_mid_x) / eye_dist
-        if yaw_ratio > self._max_yaw_ratio:
+        if yaw_ratio > max_yaw:
             return False
 
         eye_mid_y = (le[1] + re[1]) * 0.5
@@ -202,7 +230,7 @@ class SCRFDDetector:
         if face_h <= 1e-3:
             return False
         pitch_ratio = (nose[1] - eye_mid_y) / face_h
-        return self._min_pitch_ratio <= pitch_ratio <= self._max_pitch_ratio
+        return min_pitch <= pitch_ratio <= max_pitch
 
     @staticmethod
     def align_face_112(bgr_img, landmarks):
@@ -314,22 +342,38 @@ class SCRFDDetector:
             )
         return results
 
-    def extract_for_registration(self, data_url, embedder, liveness_checker=None):
+    def extract_for_registration(
+        self,
+        data_url,
+        embedder,
+        liveness_checker=None,
+        max_image_bytes=2 * 1024 * 1024,
+        max_image_dim=4096,
+    ):
         """
         Compatibility helper for /admin/capture-face (5-pose capture UI).
+        Validates face count, relaxed pose angle, sharpness, and passive liveness.
         Returns: (status, encoding_512d_or_None)
         """
-        bgr_img = self.decode_base64_image(data_url)
+        bgr_img = self.decode_base64_image(
+            data_url, max_bytes=max_image_bytes, max_dim=max_image_dim
+        )
         if bgr_img is None:
             return "error", None
 
         faces = self.detect(bgr_img, min_blur_var=self._min_blur_var, filter_pose=False)
         if len(faces) == 0:
+            raw_faces = self.detect(bgr_img, min_blur_var=0.0, filter_pose=False)
+            if len(raw_faces) > 0:
+                return "blurry", None
             return "no_face", None
         if len(faces) > 1:
             return "multiple_faces", None
 
         face = faces[0]
+        if not self._is_valid_pose(face["kps"], relaxed=True):
+            return "bad_pose", None
+
         if liveness_checker is not None and liveness_checker.is_ready:
             prob = liveness_checker.score_single(bgr_img, face["bbox"])
             if prob < liveness_checker.threshold:
